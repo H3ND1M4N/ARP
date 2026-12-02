@@ -298,8 +298,8 @@ export function parseRaporSheetRows(
   const schoolInfo: ExtractedRaporSchoolInfo = {};
   const indicatorMap = new Map<string, ExtractedRaporIndicatorRow>();
 
-  // 1. Try filename hints for 8-digit NPSN
-  const npsnFilenameMatch = filename.match(/\b(\d{8})\b/);
+  // 1. Try filename hints for 8-digit NPSN (handles underscores like Rapor_20536900.xlsx)
+  const npsnFilenameMatch = filename.match(/(?:^|\D)(\d{8})(?:\D|$)/);
   if (npsnFilenameMatch) {
     schoolInfo.npsn = npsnFilenameMatch[1];
   }
@@ -309,12 +309,19 @@ export function parseRaporSheetRows(
     const cells = row.map((c) => (c === null || c === undefined ? '' : String(c).trim()));
     const joined = cells.join(' ');
 
-    // Check school metadata pairs in rows
+    // Check school metadata pairs in rows (skipping empty or ":" / "-" separator cells)
     for (let i = 0; i < cells.length; i++) {
-      const cellLower = cells[i].toLowerCase();
-      const nextVal = cells[i + 1] || '';
+      const cellLower = cells[i].toLowerCase().replace(/[:\-]+$/g, '').trim();
+      let nextVal = '';
+      for (let k = i + 1; k < cells.length; k++) {
+        const candidate = cells[k].trim();
+        if (candidate && candidate !== ':' && candidate !== '-') {
+          nextVal = candidate;
+          break;
+        }
+      }
 
-      if (!schoolInfo.npsn && (cellLower === 'npsn' || cellLower.startsWith('npsn:'))) {
+      if (!schoolInfo.npsn && (cellLower === 'npsn' || cellLower.startsWith('npsn'))) {
         const inlineMatch = cells[i].match(/\b(\d{8})\b/) || nextVal.match(/\b(\d{8})\b/);
         if (inlineMatch) schoolInfo.npsn = inlineMatch[1];
       }
@@ -323,6 +330,7 @@ export function parseRaporSheetRows(
         !schoolInfo.name &&
         (cellLower === 'nama sekolah' ||
           cellLower === 'nama satuan pendidikan' ||
+          cellLower === 'nama satuan' ||
           cellLower === 'satuan pendidikan' ||
           cellLower === 'sekolah') &&
         nextVal

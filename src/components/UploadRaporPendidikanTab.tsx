@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import * as XLSX from 'xlsx';
 import {
   UploadCloud,
   FileSpreadsheet,
@@ -13,7 +12,8 @@ import {
   Building2,
 } from 'lucide-react';
 import { RaporIndicator, SchoolProfile } from '../data/simantapData';
-import { parseRaporSheetRows, validateRaporUpload } from '../utils/petaMutuMath';
+import { validateRaporUpload } from '../utils/petaMutuMath';
+import { parseRaporFileBuffer } from '../utils/raporFileParser';
 
 export interface RaporSchoolUpdatePayload {
   npsn: string;
@@ -102,6 +102,7 @@ export const UploadRaporPendidikanTab: React.FC<UploadRaporPendidikanTabProps> =
 }) => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [previewData, setPreviewData] = useState<RaporIndicator[] | null>(null);
   const [previewSchool, setPreviewSchool] = useState<RaporSchoolUpdatePayload | null>(null);
@@ -229,40 +230,24 @@ export const UploadRaporPendidikanTab: React.FC<UploadRaporPendidikanTabProps> =
     };
   };
 
-  const handleFileSelection = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  const processUploadedFile = async (file: File) => {
     setSelectedFile(file);
     setValidationError(null);
     setIsProcessing(true);
 
     try {
-      const ext = file.name.split('.').pop()?.toLowerCase() || '';
-      let parsedSchoolInfo: Partial<RaporSchoolUpdatePayload> = {};
-      let parsedIndicators: RaporIndicator[] = [];
-
-      if (ext === 'xlsx' || ext === 'xls' || ext === 'csv') {
-        const arrayBuffer = await file.arrayBuffer();
-        const workbook = XLSX.read(arrayBuffer, { type: 'array' });
-        const allRows: unknown[][] = [];
-        for (const sheetName of workbook.SheetNames) {
-          const sheet = workbook.Sheets[sheetName];
-          const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1 });
-          allRows.push(...rows);
-        }
-
-        const extracted = parseRaporSheetRows(allRows, file.name);
-        parsedSchoolInfo = extracted.schoolInfo;
-        if (extracted.indicators.length >= 5) {
-          parsedIndicators = extracted.indicators.map((item) =>
-            toRaporIndicator(item.code, item.score, item.name, item.delta)
-          );
-        }
-      }
+      const arrayBuffer = await file.arrayBuffer();
+      const extracted = await parseRaporFileBuffer(arrayBuffer, file.name);
+      const parsedSchoolInfo: Partial<RaporSchoolUpdatePayload> = extracted.schoolInfo;
+      const parsedIndicators: RaporIndicator[] =
+        extracted.indicators.length >= 5
+          ? extracted.indicators.map((item) =>
+              toRaporIndicator(item.code, item.score, item.name, item.delta)
+            )
+          : [];
 
       // Extract filename hints if sheet did not explicitly define name/NPSN
-      const npsnInName = file.name.match(/\b(\d{8})\b/)?.[1];
+      const npsnInName = file.name.match(/(?:^|\D)(\d{8})(?:\D|$)/)?.[1];
       const baseTitle = file.name
         .replace(/\.[^.]+$/, '')
         .replace(/[_-]+/g, ' ')
@@ -296,12 +281,31 @@ export const UploadRaporPendidikanTab: React.FC<UploadRaporPendidikanTabProps> =
       setPreviewData(finalIndicators);
     } catch (err) {
       console.error('Gagal membaca berkas Rapor Pendidikan:', err);
-      setValidationError('Berkas tidak dapat dibaca. Pastikan format berupa .xlsx, .xls, .csv, atau .pdf yang valid.');
+      setValidationError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Berkas tidak dapat dibaca. Pastikan format berupa .xlsx, .xls, .csv, atau .pdf yang valid.'
+      );
       setPreviewData(null);
       setPreviewSchool(null);
     } finally {
       setIsProcessing(false);
     }
+  };
+
+  const handleFileSelection = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    await processUploadedFile(file);
+  };
+
+  const handleDropZoneDrop = async (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (!file) return;
+    await processUploadedFile(file);
   };
 
   const handleLoadSampleFile = () => {
@@ -456,12 +460,24 @@ export const UploadRaporPendidikanTab: React.FC<UploadRaporPendidikanTabProps> =
               </div>
 
               {/* Drag and Drop Zone */}
-              <div className="border-2 border-dashed border-slate-300 hover:border-amber-500 rounded-xl p-6 text-center bg-slate-50/60 cursor-pointer transition">
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDragging(true);
+                }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={handleDropZoneDrop}
+                className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition ${
+                  isDragging
+                    ? 'border-amber-500 bg-amber-50/70'
+                    : 'border-slate-300 hover:border-amber-500 bg-slate-50/60'
+                }`}
+              >
                 <input
                   type="file"
                   id="rapor-file"
                   onChange={handleFileSelection}
-                  accept=".xlsx,.xls,.csv,.pdf"
+                  accept=".xlsx,.xlsm,.xls,.csv,.pdf"
                   className="hidden"
                 />
                 <label htmlFor="rapor-file" className="cursor-pointer block">
