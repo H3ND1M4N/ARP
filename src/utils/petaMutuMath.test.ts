@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { ARKAS_KEMENDIKDASMEN_VERSION } from '../data/simantapData';
 import {
   parseRegionalPath,
   formatRegionalPath,
@@ -196,7 +197,7 @@ test('syncSnpScoresFromRapor updates SNP standards dynamically', () => {
   assert.equal(updated[2].score, 62.4);
 });
 
-test('generateRktFromRapor produces structured RKT with prioritized items, ARKAS 4 Kemendikdasmen codes, and Non-ARKAS pairs', () => {
+test('generateRktFromRapor produces structured RKT with prioritized items, ARKAS 4.3.2 Kemendikdasmen codes, and Non-ARKAS pairs', () => {
   const sampleIndicators = [
     { code: 'A.1', name: 'Kemampuan Literasi', score: 78.4, label: 'Baik' as const },
     { code: 'A.2', name: 'Kemampuan Numerasi', score: 62.1, label: 'Sedang' as const }, // Priority 1 (< 70)
@@ -216,7 +217,7 @@ test('generateRktFromRapor produces structured RKT with prioritized items, ARKAS
   assert.equal(rkt.schoolName, 'SD NEGERI GUNUNGSARI 04');
   assert.equal(rkt.sourceNpsn, '20536900');
   assert.equal(rkt.academicYear, '2026/2027');
-  assert.equal(rkt.summary.totalPrograms, 14); // 7 paid ARKAS 4 + 7 complementary Non-ARKAS
+  assert.equal(rkt.summary.totalPrograms, 14); // 7 paid ARKAS 4.3.2 + 7 complementary Non-ARKAS
   assert.equal(rkt.summary.p1Count, 4); // A.2 & D.10 each have paid + Non-ARKAS activity
   assert.equal(rkt.items.length, 14);
   assert.equal(rkt.summary.nonCostCount, 7); // All 7 indicators have full-year Non-ARKAS activity
@@ -224,12 +225,13 @@ test('generateRktFromRapor produces structured RKT with prioritized items, ARKAS
   // The first item should be a Priority 1 item
   assert.equal(rkt.items[0].priorityLevel, 'Prioritas Utama (P1)');
 
-  // Numerasi paid ARKAS 4 Kemendikdasmen action check
+  // Numerasi paid ARKAS 4.3.2 Kemendikdasmen action check
   const numerasiPaidItem = rkt.items.find((i) => i.raporCode === 'A.2' && !i.isNonArkas);
   assert.ok(numerasiPaidItem);
   assert.equal(numerasiPaidItem?.arkasCode, '04.06.05');
   assert.equal(numerasiPaidItem?.fundingSource, 'BOS Reguler');
   assert.equal(numerasiPaidItem?.estimatedBudget, 6500000);
+  assert.match(numerasiPaidItem?.notes || '', /4\.3\.2/);
 
   // Numerasi complementary unpaid Non-ARKAS check
   const numerasiNonArkas = rkt.items.find((i) => i.raporCode === 'A.2' && i.isNonArkas);
@@ -249,7 +251,11 @@ test('generateRktFromRapor produces structured RKT with prioritized items, ARKAS
   assert.ok(rkt.summary.totalBudget > 0);
 });
 
-test('buildFullYearRktInspirations covers all 4 quarters with paid ARKAS 4 and zero-cost Non-ARKAS options', () => {
+test('buildFullYearRktInspirations and ARKAS_KEMENDIKDASMEN_VERSION reflect ARKAS 4.3.2 update', () => {
+  assert.match(ARKAS_KEMENDIKDASMEN_VERSION.appVersion, /4\.3\.2/);
+  assert.match(ARKAS_KEMENDIKDASMEN_VERSION.lastSyncDate, /v4\.3\.2/);
+  assert.ok(ARKAS_KEMENDIKDASMEN_VERSION.releaseHighlights.length >= 3);
+
   const inspirations = buildFullYearRktInspirations([
     { code: 'A.1', name: 'Kemampuan Literasi', score: 78.4 },
     { code: 'A.2', name: 'Kemampuan Numerasi', score: 62.1 },
@@ -257,6 +263,8 @@ test('buildFullYearRktInspirations covers all 4 quarters with paid ARKAS 4 and z
   ]);
   const quarters = new Set(inspirations.map((i) => i.quarter));
   assert.deepEqual(Array.from(quarters).sort(), ['TW1', 'TW2', 'TW3', 'TW4']);
-  assert.ok(inspirations.some((i) => i.butuhBiaya === 'ya' && i.arkasCode === '04.06.05'));
+  const paidTw1 = inspirations.find((i) => i.butuhBiaya === 'ya' && i.arkasCode === '04.06.05');
+  assert.ok(paidTw1);
+  assert.match(paidTw1!.kegiatanArkasNon, /ARKAS 4\.3\.2 Kemendikdasmen/);
   assert.ok(inspirations.some((i) => i.butuhBiaya === 'tidak' && i.estimatedBudget === 0));
 });

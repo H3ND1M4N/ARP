@@ -464,13 +464,19 @@ export interface ArkasCatalogEntry {
 }
 
 export const ARKAS_KEMENDIKDASMEN_VERSION = {
-  appVersion: 'ARKAS 4 (Kemendikdasmen)',
-  fiscalYear: 'TA 2025/2026 – 2026/2027',
-  regulation: 'Permendikbudristek / Juknis BOSP Kemendikdasmen Terbaru',
-  lastSyncDate: 'Update Referensi Kemendikdasmen 2026',
+  appVersion: 'ARKAS 4.3.2 (Kemendikdasmen)',
+  fiscalYear: 'TA 2026/2027 (Kertas Kerja T-1 2027)',
+  regulation: 'Juknis BOSP Kemendikdasmen & Integrasi MARKAS–SIPD',
+  lastSyncDate: 'Update Resmi ARKAS v4.3.2',
+  releaseHighlights: [
+    'Aktivasi perencanaan Kertas Kerja Tahun 2027 (T-1) lebih awal pada BOSP Reguler',
+    'Sinkronisasi ARKAS 4.3.2 ↔ MARKAS ↔ SIPD & Standard Satuan Harga (SSH)',
+    'Dukungan Sumber Dana Tambahan, BOSP Kinerja/Afirmasi & penyempurnaan cetak BKU/pajak',
+    'Penyesuaian kode referensi perubahan bentuk pendidikan & selaras PBD Rapor Pendidikan',
+  ],
 };
 
-// Katalog Kode Rekening Resmi ARKAS 4 Kemendikdasmen (Selaras PBD Rapor Pendidikan)
+// Katalog Kode Rekening Resmi ARKAS 4.3.2 Kemendikdasmen (Selaras PBD Rapor Pendidikan)
 export const ARKAS_KEMENDIKDASMEN_CATALOG: ArkasCatalogEntry[] = [
   {
     code: '02.02.01',
@@ -562,7 +568,7 @@ export const ARKAS_KEMENDIKDASMEN_CATALOG: ArkasCatalogEntry[] = [
   },
 ];
 
-// Rekomendasi Program Benahi terhubung Kode ARKAS 4 Kemendikdasmen & Non-ARKAS
+// Rekomendasi Program Benahi terhubung Kode ARKAS 4.3.2 Kemendikdasmen & Non-ARKAS
 export const DEFAULT_ARKAS_PROGRAMS: ArkasRecommendation[] = [
   {
     id: 'ark-1',

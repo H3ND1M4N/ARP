@@ -358,7 +358,7 @@ export const RktGeneratorWorkbench: React.FC<RktGeneratorWorkbenchProps> = ({
           <p className="text-xs text-blue-200 mt-0.5 max-w-3xl leading-relaxed">
             Dihasilkan secara cerdas dari indikator prioritas Rapor Pendidikan{' '}
             <strong className="text-amber-300">{school.name}</strong> (NPSN: {school.npsn}).
-            Menerapkan tahapan Identifikasi, Refleksi, dan Benahi dengan pemetaan langsung ke kode rekening sub-kegiatan ARKAS Kemendikdasmen.
+            Menerapkan tahapan Identifikasi, Refleksi, dan Benahi dengan pemetaan langsung ke kode rekening sub-kegiatan ARKAS 4.3.2 Kemendikdasmen.
           </p>
         </div>
 

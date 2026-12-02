@@ -138,7 +138,7 @@ export const AiThinkingAssistantTab: React.FC<AiThinkingAssistantTabProps> = ({
           <div className="bg-slate-900/80 px-4 py-2.5 rounded-xl border border-slate-700 text-xs shrink-0 text-slate-300">
             <span className="text-slate-400 block text-[10px] uppercase font-bold">Basis Data Terpadu:</span>
             <span className="font-semibold text-amber-400">
-              8 SNP • Rapor Pendidikan • Juknis ARKAS
+              8 SNP • Rapor Pendidikan • Juknis ARKAS 4.3.2
             </span>
           </div>
         </div>
@@ -220,7 +220,7 @@ export const AiThinkingAssistantTab: React.FC<AiThinkingAssistantTabProps> = ({
           <div className="space-y-1.5 text-xs text-slate-400 pl-7">
             <p>1. Menautkan 8 Standar Nasional Pendidikan (SNP) dengan rapor numerasi {school.name}...</p>
             <p>2. Mengidentifikasi rantai kausalitas antara Standar Sarpras (62.4) dan Standar Proses (68.1)...</p>
-            <p>3. Merumuskan kode rekening ARKAS Kemendikbudristek dan opsi Kombel non-biaya...</p>
+            <p>3. Merumuskan kode rekening ARKAS 4.3.2 Kemendikdasmen dan opsi Kombel non-biaya...</p>
           </div>
         </div>
       )}

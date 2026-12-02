@@ -52,7 +52,7 @@ test('mapRktItemsToOfficialRows preserves indicators and applies ya/tidak and em
   const rows = mapRktItemsToOfficialRows(rkt.items);
   assert.equal(rows.length, rkt.items.length);
 
-  // Paid ARKAS 4 Kemendikdasmen row checks
+  // Paid ARKAS 4.3.2 Kemendikdasmen row checks
   const paidRow = rows.find((r) => r.identifikasi === 'A.2 Kemampuan Numerasi' && r.butuhBiaya === 'ya');
   assert.ok(paidRow);
   assert.equal(paidRow?.butuhBiaya, 'ya');

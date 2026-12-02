@@ -172,7 +172,7 @@ export function calculateSchoolBudgetAdjustment(params: BudgetAdjustmentParams):
     if (p.isNonCost) continue;
     totalProposed += p.estimatedBudget;
 
-    // Categorize by priority code / standard target (supports ARKAS 4 Kemendikdasmen & legacy codes)
+    // Categorize by priority code / standard target (supports ARKAS 4.3.2 Kemendikdasmen & legacy codes)
     if (
       p.code.startsWith('04.06') ||
       p.code.startsWith('03.03') ||
@@ -801,7 +801,7 @@ export function generateRktFromRapor(
       personInCharge: blueprint.pic,
       notes: isNonArkasItem
         ? `Kegiatan Non-ARKAS (Rp 0) otomatis dari skor Rapor Pendidikan: ${ind.score} (${scoreCategory})`
-        : `Kegiatan ARKAS 4 Kemendikdasmen dari skor Rapor Pendidikan: ${ind.score} (${scoreCategory})`,
+        : `Kegiatan ARKAS 4.3.2 Kemendikdasmen dari skor Rapor Pendidikan: ${ind.score} (${scoreCategory})`,
     });
 
     // Add complementary unpaid Non-ARKAS activity for full-year sustainability
@@ -888,7 +888,7 @@ export interface YearRoundInspirationItem {
 
 /**
  * Generates curated 1-fiscal-year (TW1–TW4) activity inspirations grounded in active Rapor Pendidikan scores,
- * covering both paid ARKAS 4 Kemendikdasmen activities and zero-cost Non-ARKAS activities.
+ * covering both paid ARKAS 4.3.2 Kemendikdasmen activities and zero-cost Non-ARKAS activities.
  */
 export function buildFullYearRktInspirations(
   indicators: MinimalRaporIndicator[]
@@ -908,7 +908,7 @@ export function buildFullYearRktInspirations(
       arkasCode: '04.06.05',
       kegiatanBenahi: 'Peningkatan kompetensi PTK melalui pelatihan numerasi kontekstual & asesmen awal',
       penjelasanImplementasi: 'Bimtek guru kelas dalam penyusunan soal pemecahan masalah numerasi dan strategi diferensiasi awal tahun',
-      kegiatanArkasNon: 'Peningkatan Kompetensi Guru (ARKAS 4 Kemendikdasmen)',
+      kegiatanArkasNon: 'Peningkatan Kompetensi Guru (ARKAS 4.3.2 Kemendikdasmen)',
       estimatedBudget: 3500000,
       personInCharge: 'Waka Kurikulum & Tim Numerasi',
     },

@@ -165,27 +165,38 @@ export const ArkasTab: React.FC<ArkasTabProps> = ({
         </div>
       </div>
 
-      {/* ARKAS 4 Kemendikdasmen Sync Banner */}
-      <div className="bg-slate-900 text-white p-4 rounded-xl border border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <FileSpreadsheet className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-xs font-bold text-white">
-                Sinkronisasi Kode Rekening {ARKAS_KEMENDIKDASMEN_VERSION.appVersion}
-              </h3>
-              <span className="text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded">
-                {ARKAS_KEMENDIKDASMEN_VERSION.lastSyncDate}
-              </span>
+      {/* ARKAS 4.3.2 Kemendikdasmen Sync Banner */}
+      <div className="bg-slate-900 text-white p-4 rounded-xl border border-slate-800 space-y-3">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <FileSpreadsheet className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-xs font-bold text-white">
+                  Sinkronisasi Kode Rekening {ARKAS_KEMENDIKDASMEN_VERSION.appVersion}
+                </h3>
+                <span className="text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded">
+                  {ARKAS_KEMENDIKDASMEN_VERSION.lastSyncDate}
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-300 mt-0.5">
+                Menggunakan referensi resmi {ARKAS_KEMENDIKDASMEN_VERSION.regulation} ({ARKAS_KEMENDIKDASMEN_VERSION.fiscalYear}) beserta dukungan kegiatan swadaya Non-ARKAS (Rp 0).
+              </p>
             </div>
-            <p className="text-[11px] text-slate-300 mt-0.5">
-              Menggunakan referensi resmi {ARKAS_KEMENDIKDASMEN_VERSION.regulation} ({ARKAS_KEMENDIKDASMEN_VERSION.fiscalYear}) beserta dukungan kegiatan swadaya Non-ARKAS (Rp 0).
-            </p>
           </div>
+          <span className="text-[11px] font-mono text-slate-300 shrink-0">
+            {ARKAS_KEMENDIKDASMEN_CATALOG.length} Kode Prioritas PBD Aktif
+          </span>
         </div>
-        <span className="text-[11px] font-mono text-slate-300 shrink-0">
-          {ARKAS_KEMENDIKDASMEN_CATALOG.length} Kode Prioritas PBD Aktif
-        </span>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pt-2 border-t border-slate-800 text-[11px] text-slate-300">
+          {ARKAS_KEMENDIKDASMEN_VERSION.releaseHighlights.map((note, idx) => (
+            <div key={idx} className="flex items-start gap-1.5">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+              <span>{note}</span>
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Filter and Add Control Bar */}
@@ -375,7 +386,7 @@ export const ArkasTab: React.FC<ArkasTabProps> = ({
                     Pilih Cepat Referensi {ARKAS_KEMENDIKDASMEN_VERSION.appVersion}
                   </label>
                   <select
-                    aria-label="Pilih Kode Resmi ARKAS 4 Kemendikdasmen"
+                    aria-label="Pilih Kode Resmi ARKAS 4.3.2 Kemendikdasmen"
                     value={newCode}
                     onChange={(e) => {
                       const code = e.target.value;
@@ -399,7 +410,7 @@ export const ArkasTab: React.FC<ArkasTabProps> = ({
 
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  {newIsNonCost ? 'Kode Penanda Non-ARKAS' : 'Kode Kegiatan ARKAS 4'}
+                  {newIsNonCost ? 'Kode Penanda Non-ARKAS' : 'Kode Kegiatan ARKAS 4.3.2'}
                 </label>
                 <input
                   type="text"

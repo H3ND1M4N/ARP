@@ -149,7 +149,7 @@ export const RktOfficialOutputTab: React.FC<RktOfficialOutputTabProps> = ({
       personInCharge: insp.personInCharge,
       notes: isFree
         ? `Inspirasi Setahun Anggaran Non-ARKAS (${insp.quarterLabel})`
-        : `Inspirasi Setahun Anggaran ARKAS 4 Kemendikdasmen (${insp.quarterLabel})`,
+        : `Inspirasi Setahun Anggaran ARKAS 4.3.2 Kemendikdasmen (${insp.quarterLabel})`,
     };
     onAddInspirationItem(newItem);
     setAddedInspirationIds((prev) => [...prev, insp.id]);
@@ -237,7 +237,7 @@ export const RktOfficialOutputTab: React.FC<RktOfficialOutputTabProps> = ({
           <span className="text-2xl font-bold text-emerald-700 mt-1 block tabular-nums">
             {stats.paidCount} Baris
           </span>
-          <span className="text-[11px] text-slate-500">Kode rekening ARKAS 4 Kemendikdasmen</span>
+          <span className="text-[11px] text-slate-500">Kode rekening ARKAS 4.3.2 Kemendikdasmen</span>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-slate-200">
@@ -249,7 +249,7 @@ export const RktOfficialOutputTab: React.FC<RktOfficialOutputTabProps> = ({
         </div>
       </div>
 
-      {/* ARKAS 4 Kemendikdasmen Reference Banner + Toggle */}
+      {/* ARKAS 4.3.2 Kemendikdasmen Reference Banner + Toggle */}
       <div className="bg-white rounded-xl border border-slate-200 p-4 print:hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
@@ -259,7 +259,7 @@ export const RktOfficialOutputTab: React.FC<RktOfficialOutputTabProps> = ({
                 Standar Kode Rekening {ARKAS_KEMENDIKDASMEN_VERSION.appVersion} · {ARKAS_KEMENDIKDASMEN_VERSION.lastSyncDate}
               </h4>
               <p className="text-[11px] text-slate-600 mt-0.5">
-                Seluruh kegiatan berbayar mengacu pada pembaruan Juknis BOSP Kemendikdasmen ({ARKAS_KEMENDIKDASMEN_VERSION.fiscalYear}),
+                Seluruh kegiatan berbayar mengacu pada pembaruan Juknis BOSP Kemendikdasmen ({ARKAS_KEMENDIKDASMEN_VERSION.fiscalYear}) serta sinkronisasi MARKAS–SIPD,
                 sedangkan kegiatan tanpa anggaran ditandai <span className="font-mono font-bold">tidak</span> dan kolom kode dikosongkan sesuai petunjuk lembar kerja.
               </p>
             </div>
@@ -269,7 +269,7 @@ export const RktOfficialOutputTab: React.FC<RktOfficialOutputTabProps> = ({
             onClick={() => setShowArkasCatalog((prev) => !prev)}
             className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center gap-1.5 shrink-0 self-start sm:self-auto"
           >
-            <span>{showArkasCatalog ? 'Tutup Referensi ARKAS 4' : 'Lihat Katalog Kode ARKAS 4'}</span>
+            <span>{showArkasCatalog ? 'Tutup Referensi ARKAS 4.3.2' : 'Lihat Katalog Kode ARKAS 4.3.2'}</span>
             {showArkasCatalog ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
         </div>
@@ -279,7 +279,7 @@ export const RktOfficialOutputTab: React.FC<RktOfficialOutputTabProps> = ({
             <table className="w-full text-left text-[11px] border-collapse">
               <thead>
                 <tr className="bg-slate-50 text-slate-700 border-b border-slate-200">
-                  <th className="py-2 px-2.5 font-bold">Kode ARKAS 4</th>
+                  <th className="py-2 px-2.5 font-bold">Kode ARKAS 4.3.2</th>
                   <th className="py-2 px-2.5 font-bold">Standar (Label RKT)</th>
                   <th className="py-2 px-2.5 font-bold">Nama Kegiatan Resmi Kemendikdasmen</th>
                   <th className="py-2 px-2.5 font-bold">Indikator Rapor</th>
@@ -490,7 +490,7 @@ export const RktOfficialOutputTab: React.FC<RktOfficialOutputTabProps> = ({
         </div>
       </div>
 
-      {/* Curated Full-Year Inspiration Panel (TW1-TW4 Paid ARKAS 4 + Unpaid Non-ARKAS) */}
+      {/* Curated Full-Year Inspiration Panel (TW1-TW4 Paid ARKAS 4.3.2 + Unpaid Non-ARKAS) */}
       <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4 print:hidden">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-200">
           <div>
@@ -526,7 +526,7 @@ export const RktOfficialOutputTab: React.FC<RktOfficialOutputTabProps> = ({
               className="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg font-semibold text-slate-800"
             >
               <option value="all">ARKAS &amp; Non-ARKAS</option>
-              <option value="ya">Berbayar (ARKAS 4)</option>
+              <option value="ya">Berbayar (ARKAS 4.3.2)</option>
               <option value="tidak">Tidak Berbayar (Non-ARKAS)</option>
             </select>
           </div>
