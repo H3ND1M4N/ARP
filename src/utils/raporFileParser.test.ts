@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import ExcelJS from 'exceljs';
+import JSZip from 'jszip';
 import { parseRaporFileBuffer } from './raporFileParser';
 
 function toArrayBuffer(u8: Uint8Array | Buffer): ArrayBuffer {
@@ -32,6 +33,54 @@ test('parseRaporFileBuffer parses standard .xlsx with richText, formula, percent
   assert.equal(result.indicators.find((i) => i.code === 'A.2')?.score, 72.4);
 });
 
+test('parseRaporFileBuffer recovers via JSZip XML engine even when Content_Types/styles/rels are malformed', async () => {
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml', '<InvalidBrokenContentTypes/>');
+  zip.file('xl/styles.xml', '<BrokenStyles');
+  zip.file(
+    'xl/sharedStrings.xml',
+    `<?xml version="1.0" encoding="UTF-8"?>
+    <sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+      <si><t>NPSN</t></si>
+      <si><t>20536855</t></si>
+      <si><t>Nama Sekolah</t></si>
+      <si><t>SD NEGERI TEMAS 01</t></si>
+      <si><t>A.1</t></si>
+      <si><r><t>Kemampuan </t></r><r><t>Literasi</t></r></si>
+      <si><t>A.2</t></si>
+      <si><t>Kemampuan Numerasi</t></si>
+      <si><t>A.3</t></si>
+      <si><t>D.1</t></si>
+      <si><t>D.4</t></si>
+    </sst>`
+  );
+  zip.file(
+    'xl/worksheets/sheet1.xml',
+    `<?xml version="1.0" encoding="UTF-8"?>
+    <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+      <dimension ref="A1:XFD10"/>
+      <sheetData>
+        <row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row>
+        <row r="2"><c r="A2" t="s"><v>2</v></c><c r="B2" t="s"><v>3</v></c></row>
+        <row r="3"><c r="A3" t="s"><v>4</v></c><c r="B3" t="s"><v>5</v></c><c r="C3"><v>82.5</v></c></row>
+        <row r="4"><c r="A4" t="s"><v>6</v></c><c r="B4" t="s"><v>7</v></c><c r="C4"><v>70.1</v></c></row>
+        <row r="5"><c r="A5" t="s"><v>8</v></c><c r="B5" t="inlineStr"><is><t>Karakter</t></is></c><c r="C5"><v>84.0</v></c></row>
+        <row r="6"><c r="A6" t="s"><v>9</v></c><c r="B6" t="inlineStr"><is><t>Kualitas Pembelajaran</t></is></c><c r="C6"><v>79.0</v></c></row>
+        <row r="7"><c r="A7" t="s"><v>10</v></c><c r="B7" t="inlineStr"><is><t>Iklim Keamanan</t></is></c><c r="C7"><v>89.5</v></c></row>
+      </sheetData>
+    </worksheet>`
+  );
+
+  const bytes = await zip.generateAsync({ type: 'uint8array' });
+  const result = await parseRaporFileBuffer(toArrayBuffer(bytes), 'Rapor_BrokenMeta.xlsx');
+
+  assert.equal(result.parserUsed, 'jszip-xml');
+  assert.equal(result.schoolInfo.npsn, '20536855');
+  assert.equal(result.schoolInfo.name, 'SD NEGERI TEMAS 01');
+  assert.equal(result.indicators.length, 5);
+  assert.equal(result.indicators.find((i) => i.code === 'A.2')?.score, 70.1);
+});
+
 test('parseRaporFileBuffer parses HTML table saved with .xlsx extension (government portal export quirk)', async () => {
   const html = `
     <html><body>
@@ -52,6 +101,15 @@ test('parseRaporFileBuffer parses HTML table saved with .xlsx extension (governm
   assert.equal(result.schoolInfo.npsn, '20536850');
   assert.equal(result.schoolInfo.name, 'SDN SISIR 03');
   assert.equal(result.indicators.length, 5);
+});
+
+test('parseRaporFileBuffer detects HTML login/error web pages disguised as .xlsx', async () => {
+  const htmlLogin = '<!DOCTYPE html><html><body><h1>Silakan Login SSO</h1></body></html>';
+  const bytes = new TextEncoder().encode(htmlLogin);
+  await assert.rejects(
+    () => parseRaporFileBuffer(toArrayBuffer(bytes), 'rapor_redirect.xlsx'),
+    /halaman web HTML/i
+  );
 });
 
 test('parseRaporFileBuffer parses semicolon CSV even when named .xlsx', async () => {

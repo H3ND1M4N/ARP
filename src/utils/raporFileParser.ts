@@ -1,5 +1,6 @@
 import * as XLSX from 'xlsx';
 import ExcelJS from 'exceljs';
+import JSZip from 'jszip';
 import {
   ExtractedRaporIndicatorRow,
   ExtractedRaporSchoolInfo,
@@ -10,11 +11,37 @@ export interface ParsedRaporFileResult {
   schoolInfo: ExtractedRaporSchoolInfo;
   indicators: ExtractedRaporIndicatorRow[];
   rawRowsCount: number;
-  parserUsed: 'sheetjs' | 'exceljs' | 'text-table' | 'pdf';
+  parserUsed: 'sheetjs' | 'exceljs' | 'jszip-xml' | 'text-table' | 'pdf';
 }
 
-function isZipMagic(bytes: Uint8Array): boolean {
-  return bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b;
+const MAX_ROWS_PER_SHEET = 10000;
+const MAX_COLS_PER_ROW = 128;
+
+function getXlsxLib(): typeof XLSX {
+  return (XLSX as unknown as { default?: typeof XLSX }).default || XLSX;
+}
+
+function getExcelJsLib(): typeof ExcelJS {
+  return (ExcelJS as unknown as { default?: typeof ExcelJS }).default || ExcelJS;
+}
+
+function getJsZipLib(): typeof JSZip {
+  return (JSZip as unknown as { default?: typeof JSZip }).default || JSZip;
+}
+
+function findZipHeaderOffset(bytes: Uint8Array): number {
+  const limit = Math.min(bytes.length - 4, 512);
+  for (let i = 0; i <= limit; i++) {
+    if (
+      bytes[i] === 0x50 &&
+      bytes[i + 1] === 0x4b &&
+      (bytes[i + 2] === 0x03 || bytes[i + 2] === 0x05) &&
+      (bytes[i + 3] === 0x04 || bytes[i + 3] === 0x06)
+    ) {
+      return i;
+    }
+  }
+  return -1;
 }
 
 function isOle2Magic(bytes: Uint8Array): boolean {
@@ -66,10 +93,10 @@ function normalizeExcelJsCellValue(val: ExcelJS.CellValue): string | number {
 }
 
 function extractRowsWithSheetJs(bytes: Uint8Array): unknown[][] {
+  const xlsx = getXlsxLib();
   const allRows: unknown[][] = [];
 
-  // Prefer ignoring styles/HTML/formulas to minimize SSF/XML parser crashes on complex .xlsx files
-  const workbook = XLSX.read(bytes, {
+  const workbook = xlsx.read(bytes, {
     type: 'array',
     cellNF: false,
     cellStyles: false,
@@ -86,20 +113,36 @@ function extractRowsWithSheetJs(bytes: Uint8Array): unknown[][] {
     const sheet = workbook.Sheets?.[sheetName];
     if (!sheet || !sheet['!ref']) continue;
 
+    // Clamp overly wide sheets (e.g., styled up to XFD col 16384) to avoid browser OOM
+    let safeRange: XLSX.Range | undefined;
+    try {
+      const decoded = xlsx.utils.decode_range(sheet['!ref']);
+      safeRange = {
+        s: { r: Math.max(0, decoded.s.r), c: Math.max(0, decoded.s.c) },
+        e: {
+          r: Math.min(decoded.e.r, MAX_ROWS_PER_SHEET - 1),
+          c: Math.min(decoded.e.c, MAX_COLS_PER_ROW - 1),
+        },
+      };
+    } catch {
+      safeRange = undefined;
+    }
+
     let rows: unknown[][] = [];
     try {
-      rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
+      rows = xlsx.utils.sheet_to_json<unknown[]>(sheet, {
         header: 1,
         raw: false,
         defval: '',
+        range: safeRange,
       });
     } catch {
-      // Fallback to raw: true if SheetJS SSF number formatter throws on custom Indonesian/Excel formats
       try {
-        rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
+        rows = xlsx.utils.sheet_to_json<unknown[]>(sheet, {
           header: 1,
           raw: true,
           defval: '',
+          range: safeRange,
         });
       } catch {
         rows = [];
@@ -114,21 +157,35 @@ function extractRowsWithSheetJs(bytes: Uint8Array): unknown[][] {
   return allRows;
 }
 
-async function extractRowsWithExcelJs(arrayBuffer: ArrayBuffer): Promise<unknown[][]> {
-  const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(arrayBuffer);
+async function extractRowsWithExcelJs(bytes: Uint8Array): Promise<unknown[][]> {
+  const Excel = getExcelJsLib();
+  const workbook = new Excel.Workbook();
+  const exactBuffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+  await workbook.xlsx.load(exactBuffer as ArrayBuffer);
 
   const allRows: unknown[][] = [];
   workbook.eachSheet((worksheet) => {
+    let rowCounter = 0;
     worksheet.eachRow({ includeEmpty: false }, (row) => {
+      if (rowCounter >= MAX_ROWS_PER_SHEET) return;
+      rowCounter += 1;
+
       const cells: unknown[] = [];
-      const colCount = Math.max(row.cellCount, row.actualCellCount, 0);
-      for (let col = 1; col <= colCount; col++) {
-        const cell = row.getCell(col);
-        cells.push(normalizeExcelJsCellValue(cell.value));
-      }
-      if (cells.some((c) => String(c).trim() !== '')) {
-        allRows.push(cells);
+      let maxCol = 0;
+      row.eachCell({ includeEmpty: false }, (cell, colNumber) => {
+        if (colNumber > MAX_COLS_PER_ROW) return;
+        const val = normalizeExcelJsCellValue(cell.value);
+        cells[colNumber - 1] = val;
+        if (colNumber > maxCol) maxCol = colNumber;
+      });
+
+      if (maxCol > 0) {
+        for (let i = 0; i < maxCol; i++) {
+          if (cells[i] === undefined) cells[i] = '';
+        }
+        if (cells.some((c) => String(c).trim() !== '')) {
+          allRows.push(cells);
+        }
       }
     });
   });
@@ -136,8 +193,146 @@ async function extractRowsWithExcelJs(arrayBuffer: ArrayBuffer): Promise<unknown
   return allRows;
 }
 
+function decodeXmlEntities(text: string): string {
+  return text
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCharCode(Number(dec)))
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+}
+
+function columnLettersToIndex(letters: string): number {
+  let idx = 0;
+  for (let i = 0; i < letters.length; i++) {
+    const code = letters.charCodeAt(i);
+    if (code >= 65 && code <= 90) {
+      idx = idx * 26 + (code - 64);
+    }
+  }
+  return idx - 1;
+}
+
+function parseSharedStringsXml(xml: string): string[] {
+  const strings: string[] = [];
+  const siRegex = /<si\b[^>]*>([\s\S]*?)<\/si>/g;
+  let siMatch: RegExpExecArray | null;
+  while ((siMatch = siRegex.exec(xml)) !== null) {
+    // Strip phonetic guide tags (<rPh>...</rPh>) before concatenating <t> text runs
+    const cleaned = siMatch[1].replace(/<rPh\b[^>]*>[\s\S]*?<\/rPh>/g, '');
+    const tRegex = /<t(?:\s+[^>]*)?>([\s\S]*?)<\/t>/g;
+    let combined = '';
+    let tMatch: RegExpExecArray | null;
+    while ((tMatch = tRegex.exec(cleaned)) !== null) {
+      combined += decodeXmlEntities(tMatch[1]);
+    }
+    strings.push(combined);
+  }
+  return strings;
+}
+
+function parseWorksheetXml(xml: string, sharedStrings: string[]): unknown[][] {
+  const rows: unknown[][] = [];
+  const rowRegex = /<row\b[^>]*>([\s\S]*?)<\/row>/g;
+  let rowMatch: RegExpExecArray | null;
+
+  while ((rowMatch = rowRegex.exec(xml)) !== null) {
+    if (rows.length >= MAX_ROWS_PER_SHEET) break;
+    const rowBody = rowMatch[1];
+    const rowCells: string[] = [];
+    let nextSequentialCol = 0;
+    let maxCol = -1;
+
+    const cellRegex = /<c\b([^>]*)>([\s\S]*?)<\/c>|<c\b([^/>]*)\/>/g;
+    let cellMatch: RegExpExecArray | null;
+    while ((cellMatch = cellRegex.exec(rowBody)) !== null) {
+      const attrs = cellMatch[1] ?? cellMatch[3] ?? '';
+      const inner = cellMatch[2] ?? '';
+
+      const refMatch = attrs.match(/\br="([A-Za-z]+)\d+"/);
+      const colIdx = refMatch
+        ? columnLettersToIndex(refMatch[1].toUpperCase())
+        : nextSequentialCol;
+      nextSequentialCol = colIdx + 1;
+
+      if (colIdx < 0 || colIdx >= MAX_COLS_PER_ROW) continue;
+
+      const typeMatch = attrs.match(/\bt="([^"]+)"/);
+      const cellType = typeMatch ? typeMatch[1] : '';
+
+      let cellVal = '';
+      if (cellType === 'inlineStr') {
+        const tRegex = /<t(?:\s+[^>]*)?>([\s\S]*?)<\/t>/g;
+        let tMatch: RegExpExecArray | null;
+        while ((tMatch = tRegex.exec(inner)) !== null) {
+          cellVal += decodeXmlEntities(tMatch[1]);
+        }
+      } else {
+        const vMatch = inner.match(/<v(?:\s+[^>]*)?>([\s\S]*?)<\/v>/);
+        if (vMatch) {
+          const rawVal = decodeXmlEntities(vMatch[1]);
+          if (cellType === 's') {
+            const sstIdx = Number(rawVal);
+            cellVal = Number.isInteger(sstIdx) && sharedStrings[sstIdx] !== undefined
+              ? sharedStrings[sstIdx]
+              : rawVal;
+          } else {
+            cellVal = rawVal;
+          }
+        }
+      }
+
+      if (cellVal.trim() !== '') {
+        rowCells[colIdx] = cellVal.trim();
+        if (colIdx > maxCol) maxCol = colIdx;
+      }
+    }
+
+    if (maxCol >= 0) {
+      for (let c = 0; c <= maxCol; c++) {
+        if (rowCells[c] === undefined) rowCells[c] = '';
+      }
+      rows.push(rowCells);
+    }
+  }
+
+  return rows;
+}
+
+/**
+ * Direct JSZip + XML worksheet extractor.
+ * Completely bypasses styles.xml, charts, drawings, comments, tables, and .rels validation,
+ * recovering cell data from any OOXML .xlsx archive even when SheetJS and ExcelJS fail.
+ */
+async function extractRowsWithRawZipXml(bytes: Uint8Array): Promise<unknown[][]> {
+  const Zip = getJsZipLib();
+  const zip = await Zip.loadAsync(bytes);
+
+  const fileNames = Object.keys(zip.files).filter((name) => !zip.files[name].dir);
+  const sstPath = fileNames.find((name) => /(?:^|\/)xl\/sharedstrings\.xml$/i.test(name));
+  const sharedStrings = sstPath
+    ? parseSharedStringsXml(await zip.files[sstPath].async('string'))
+    : [];
+
+  const sheetPaths = fileNames
+    .filter((name) => /(?:^|\/)xl\/worksheets\/[^/]+\.xml$/i.test(name))
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
+  const allRows: unknown[][] = [];
+  for (const sheetPath of sheetPaths) {
+    const xml = await zip.files[sheetPath].async('string');
+    const parsedRows = parseWorksheetXml(xml, sharedStrings);
+    if (parsedRows.length > 0) {
+      allRows.push(...parsedRows);
+    }
+  }
+
+  return allRows;
+}
+
 function decodeTextBuffer(bytes: Uint8Array): string {
-  // Handle UTF-16 LE/BE BOM if exported from legacy Windows Excel
   if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
     return new TextDecoder('utf-16le').decode(bytes);
   }
@@ -163,7 +358,6 @@ function extractRowsFromTextOrHtml(bytes: Uint8Array): unknown[][] {
   const text = decodeTextBuffer(bytes).trim();
   if (!text) return [];
 
-  // Case 1: HTML Table or Excel 2003 XML (<Row><Cell><Data>) exported with .xls/.xlsx extension
   if (/<tr[\s>]/i.test(text) || /<Row[\s>]/i.test(text)) {
     const rows: unknown[][] = [];
     const rowRegex = /<(?:tr|Row)\b[^>]*>([\s\S]*?)<\/(?:tr|Row)>/gi;
@@ -183,21 +377,27 @@ function extractRowsFromTextOrHtml(bytes: Uint8Array): unknown[][] {
     if (rows.length > 0) return rows;
   }
 
-  // Case 2: Try SheetJS string mode (handles CSV, SYLK, XML SpreadsheetML, HTML)
+  // Reject raw HTML login/error pages without any table cells
+  if (/^\s*(?:<!doctype\s+html|<html\b)/i.test(text) && !/<table[\s>]/i.test(text)) {
+    throw new Error(
+      'Berkas berisi halaman web HTML (bukan tabel Excel). Pastikan Anda mengunduh berkas Rapor Pendidikan secara langsung.'
+    );
+  }
+
   try {
-    const wb = XLSX.read(text, { type: 'string', raw: false });
+    const xlsx = getXlsxLib();
+    const wb = xlsx.read(text, { type: 'string', raw: false });
     const rows: unknown[][] = [];
     for (const name of wb.SheetNames) {
       const sheet = wb.Sheets?.[name];
       if (!sheet || !sheet['!ref']) continue;
-      rows.push(...XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true, defval: '' }));
+      rows.push(...xlsx.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true, defval: '' }));
     }
     if (rows.length > 0) return rows;
   } catch {
     // Fall through to simple delimited parser
   }
 
-  // Case 3: Plain CSV / semicolon / tab-delimited text fallback
   const lines = text.split(/\r?\n/).filter((l) => l.trim() !== '');
   if (lines.length === 0) return [];
   const sample = lines.slice(0, 5).join('\n');
@@ -208,7 +408,6 @@ function extractRowsFromTextOrHtml(bytes: Uint8Array): unknown[][] {
 }
 
 function containsEncryptedMarker(bytes: Uint8Array): boolean {
-  // Check UTF-16LE "EncryptedPackage" or ASCII "EncryptedPackage" inside OLE2 container
   const sample = bytes.subarray(0, Math.min(bytes.length, 65536));
   const ascii = Array.from(sample)
     .filter((b) => b >= 32 && b <= 126)
@@ -217,9 +416,24 @@ function containsEncryptedMarker(bytes: Uint8Array): boolean {
   return /EncryptedPackage|EncryptionInfo/i.test(ascii);
 }
 
+function pickBetterResult(
+  current: ParsedRaporFileResult | null,
+  candidate: ParsedRaporFileResult
+): ParsedRaporFileResult {
+  if (!current) return candidate;
+  if (candidate.indicators.length > current.indicators.length) return candidate;
+  if (
+    candidate.indicators.length === current.indicators.length &&
+    candidate.rawRowsCount > current.rawRowsCount
+  ) {
+    return candidate;
+  }
+  return current;
+}
+
 /**
  * Multi-engine resilient parser for uploaded Rapor Pendidikan files (.xlsx, .xls, .csv, .pdf).
- * Combines SheetJS, ExcelJS, and HTML/XML/CSV fallbacks so valid Excel files never fail due to single-parser quirks.
+ * Combines SheetJS, ExcelJS, direct JSZip OOXML XML extraction, and HTML/XML/CSV fallbacks.
  */
 export async function parseRaporFileBuffer(
   arrayBuffer: ArrayBuffer,
@@ -231,10 +445,12 @@ export async function parseRaporFileBuffer(
   }
 
   const ext = filename.trim().split('.').pop()?.toLowerCase() || '';
+  const zipOffset = findZipHeaderOffset(bytes);
+  const zipBytes = zipOffset > 0 ? bytes.subarray(zipOffset) : bytes;
+  const hasZipContainer = zipOffset >= 0;
   const isPdf = ext === 'pdf' || isPdfMagic(bytes);
 
-  if (isPdf && !isZipMagic(bytes) && !isOle2Magic(bytes)) {
-    // Extract readable metadata/NPSN from PDF text stream where uncompressed; fallback cleanly to filename parsing
+  if (isPdf && !hasZipContainer && !isOle2Magic(bytes)) {
     const textSample = new TextDecoder('latin1').decode(bytes.subarray(0, Math.min(bytes.length, 262144)));
     const lines = textSample
       .split(/[\r\n]+/)
@@ -250,98 +466,66 @@ export async function parseRaporFileBuffer(
     };
   }
 
-  const errors: string[] = [];
-
-  // 1. If ZIP-based (.xlsx / .xlsm), try SheetJS and ExcelJS safely
-  if (isZipMagic(bytes) || ext === 'xlsx' || ext === 'xlsm') {
-    if (isZipMagic(bytes)) {
-      let bestResult: ParsedRaporFileResult | null = null;
-
-      try {
-        const sheetJsRows = extractRowsWithSheetJs(bytes);
-        const extracted = parseRaporSheetRows(sheetJsRows, filename);
-        bestResult = {
-          schoolInfo: extracted.schoolInfo,
-          indicators: extracted.indicators,
-          rawRowsCount: sheetJsRows.length,
-          parserUsed: 'sheetjs',
-        };
-        if (extracted.indicators.length >= 5) {
-          return bestResult;
-        }
-      } catch (err) {
-        errors.push(`SheetJS: ${err instanceof Error ? err.message : String(err)}`);
-      }
-
-      try {
-        const excelJsRows = await extractRowsWithExcelJs(arrayBuffer);
-        const extracted = parseRaporSheetRows(excelJsRows, filename);
-        const excelJsResult: ParsedRaporFileResult = {
-          schoolInfo: extracted.schoolInfo,
-          indicators: extracted.indicators,
-          rawRowsCount: excelJsRows.length,
-          parserUsed: 'exceljs',
-        };
-        if (
-          !bestResult ||
-          excelJsResult.indicators.length > bestResult.indicators.length ||
-          (excelJsResult.indicators.length === bestResult.indicators.length &&
-            excelJsResult.rawRowsCount > bestResult.rawRowsCount)
-        ) {
-          return excelJsResult;
-        }
-        return bestResult;
-      } catch (err) {
-        errors.push(`ExcelJS: ${err instanceof Error ? err.message : String(err)}`);
-        if (bestResult) return bestResult;
-      }
-    } else {
-      // File has .xlsx extension but is NOT a ZIP container (e.g., OLE2 encrypted, BIFF8 .xls, HTML table, XML, or CSV saved as .xlsx)
-      if (isOle2Magic(bytes) && containsEncryptedMarker(bytes)) {
-        throw new Error(
-          'Berkas Excel terproteksi kata sandi (terenkripsi). Silakan buka berkas di Excel, hapus password/proteksi (Save As .xlsx tanpa enkripsi), lalu unggah kembali.'
-        );
-      }
-
-      try {
-        const sheetJsRows = extractRowsWithSheetJs(bytes);
-        if (sheetJsRows.length > 0) {
-          const extracted = parseRaporSheetRows(sheetJsRows, filename);
-          return {
-            schoolInfo: extracted.schoolInfo,
-            indicators: extracted.indicators,
-            rawRowsCount: sheetJsRows.length,
-            parserUsed: 'sheetjs',
-          };
-        }
-      } catch (err) {
-        errors.push(`SheetJS non-ZIP: ${err instanceof Error ? err.message : String(err)}`);
-      }
-
-      try {
-        const textRows = extractRowsFromTextOrHtml(bytes);
-        if (textRows.length > 0) {
-          const extracted = parseRaporSheetRows(textRows, filename);
-          return {
-            schoolInfo: extracted.schoolInfo,
-            indicators: extracted.indicators,
-            rawRowsCount: textRows.length,
-            parserUsed: 'text-table',
-          };
-        }
-      } catch (err) {
-        errors.push(`Text fallback: ${err instanceof Error ? err.message : String(err)}`);
-      }
-    }
-  }
-
-  // 2. For .xls, .csv, or other spreadsheet types
   if (isOle2Magic(bytes) && containsEncryptedMarker(bytes)) {
     throw new Error(
-      'Berkas Excel terproteksi kata sandi (terenkripsi). Silakan hapus password file di Excel lalu unggah kembali.'
+      'Berkas Excel terproteksi kata sandi (terenkripsi). Silakan buka berkas di Excel, hapus password/enkripsi (Save As .xlsx tanpa password), lalu unggah kembali.'
     );
   }
 
+  const errors: string[] = [];
+  let bestResult: ParsedRaporFileResult | null = null;
+
+  // 1. ZIP-based OOXML spreadsheets (.xlsx / .xlsm)
+  if (hasZipContainer) {
+    // Engine A: SheetJS
+    try {
+      const sheetJsRows = extractRowsWithSheetJs(zipBytes);
+      const extracted = parseRaporSheetRows(sheetJsRows, filename);
+      bestResult = pickBetterResult(bestResult, {
+        schoolInfo: extracted.schoolInfo,
+        indicators: extracted.indicators,
+        rawRowsCount: sheetJsRows.length,
+        parserUsed: 'sheetjs',
+      });
+      if (bestResult.indicators.length >= 5) return bestResult;
+    } catch (err) {
+      errors.push(`SheetJS: ${err instanceof Error ? err.message : String(err)}`);
+    }
+
+    // Engine B: ExcelJS
+    try {
+      const excelJsRows = await extractRowsWithExcelJs(zipBytes);
+      const extracted = parseRaporSheetRows(excelJsRows, filename);
+      bestResult = pickBetterResult(bestResult, {
+        schoolInfo: extracted.schoolInfo,
+        indicators: extracted.indicators,
+        rawRowsCount: excelJsRows.length,
+        parserUsed: 'exceljs',
+      });
+      if (bestResult.indicators.length >= 5) return bestResult;
+    } catch (err) {
+      errors.push(`ExcelJS: ${err instanceof Error ? err.message : String(err)}`);
+    }
+
+    // Engine C: Direct JSZip + XML Worksheet reader (immune to styles/drawings/charts/Strict OOXML quirks)
+    try {
+      const zipXmlRows = await extractRowsWithRawZipXml(zipBytes);
+      const extracted = parseRaporSheetRows(zipXmlRows, filename);
+      bestResult = pickBetterResult(bestResult, {
+        schoolInfo: extracted.schoolInfo,
+        indicators: extracted.indicators,
+        rawRowsCount: zipXmlRows.length,
+        parserUsed: 'jszip-xml',
+      });
+      if (bestResult) return bestResult;
+    } catch (err) {
+      errors.push(`ZipXML: ${err instanceof Error ? err.message : String(err)}`);
+    }
+
+    if (bestResult) return bestResult;
+  }
+
+  // 2. Non-ZIP Excel (.xls BIFF8, .xlsb, .ods, XML Spreadsheet 2003, HTML-as-Excel, or CSV)
   try {
     const sheetJsRows = extractRowsWithSheetJs(bytes);
     if (sheetJsRows.length > 0) {
@@ -369,6 +553,9 @@ export async function parseRaporFileBuffer(
       };
     }
   } catch (err) {
+    if (err instanceof Error && err.message.includes('halaman web HTML')) {
+      throw err;
+    }
     errors.push(`Text/HTML: ${err instanceof Error ? err.message : String(err)}`);
   }
 
