@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Layers,
   FileText,
@@ -28,6 +28,10 @@ import {
   generateRktFromRapor,
   RktActionItem,
 } from './utils/petaMutuMath';
+import {
+  loadPersistedAppState,
+  savePersistedAppState,
+} from './utils/storagePersistence';
 import { HeaderNav } from './components/HeaderNav';
 import { SchoolHeaderCard } from './components/SchoolHeaderCard';
 import { RadarChart } from './components/RadarChart';
@@ -77,18 +81,62 @@ export default function App() {
     }
   });
 
-  const [currentSchool, setCurrentSchool] = useState<SchoolProfile>(DEFAULT_SCHOOL);
-  const [snpStandards, setSnpStandards] = useState<SnpStandardData[]>(DEFAULT_SNP_STANDARDS);
-  const [raporIndicators, setRaporIndicators] = useState<RaporIndicator[]>(DEFAULT_RAPOR_INDICATORS);
-  const [arkasPrograms, setArkasPrograms] = useState<ArkasRecommendation[]>(DEFAULT_ARKAS_PROGRAMS);
-  const [rktDocuments, setRktDocuments] = useState<RktDocument[]>(DEFAULT_RKT_DOCUMENTS);
-
-  const [activeTab, setActiveTab] = useState<ActiveTab>('snp');
-  const [selectedYear, setSelectedYear] = useState<'2026' | '2025' | '2024'>('2026');
-  const [rktSubView, setRktSubView] = useState<'generator' | 'output' | 'upload'>('generator');
-  const [rktItems, setRktItems] = useState<RktActionItem[]>(() =>
-    generateRktFromRapor(DEFAULT_RAPOR_INDICATORS, DEFAULT_SCHOOL, '2026/2027').items
+  const [initialPersisted] = useState(() =>
+    loadPersistedAppState({
+      currentSchool: DEFAULT_SCHOOL,
+      snpStandards: DEFAULT_SNP_STANDARDS,
+      raporIndicators: DEFAULT_RAPOR_INDICATORS,
+      arkasPrograms: DEFAULT_ARKAS_PROGRAMS,
+      rktDocuments: DEFAULT_RKT_DOCUMENTS,
+      rktItems: generateRktFromRapor(DEFAULT_RAPOR_INDICATORS, DEFAULT_SCHOOL, '2026/2027').items,
+      selectedYear: '2026',
+      activeTab: 'snp',
+      rktSubView: 'generator',
+    })
   );
+
+  const [currentSchool, setCurrentSchool] = useState<SchoolProfile>(initialPersisted.currentSchool);
+  const [snpStandards, setSnpStandards] = useState<SnpStandardData[]>(initialPersisted.snpStandards);
+  const [raporIndicators, setRaporIndicators] = useState<RaporIndicator[]>(
+    initialPersisted.raporIndicators
+  );
+  const [arkasPrograms, setArkasPrograms] = useState<ArkasRecommendation[]>(
+    initialPersisted.arkasPrograms
+  );
+  const [rktDocuments, setRktDocuments] = useState<RktDocument[]>(initialPersisted.rktDocuments);
+
+  const [activeTab, setActiveTab] = useState<ActiveTab>(initialPersisted.activeTab);
+  const [selectedYear, setSelectedYear] = useState<'2026' | '2025' | '2024'>(
+    initialPersisted.selectedYear
+  );
+  const [rktSubView, setRktSubView] = useState<'generator' | 'output' | 'upload'>(
+    initialPersisted.rktSubView
+  );
+  const [rktItems, setRktItems] = useState<RktActionItem[]>(initialPersisted.rktItems);
+
+  useEffect(() => {
+    savePersistedAppState({
+      currentSchool,
+      snpStandards,
+      raporIndicators,
+      arkasPrograms,
+      rktDocuments,
+      rktItems,
+      selectedYear,
+      activeTab,
+      rktSubView,
+    });
+  }, [
+    currentSchool,
+    snpStandards,
+    raporIndicators,
+    arkasPrograms,
+    rktDocuments,
+    rktItems,
+    selectedYear,
+    activeTab,
+    rktSubView,
+  ]);
 
   // Print Modal
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);

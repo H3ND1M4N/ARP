@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   UploadCloud,
   FileSpreadsheet,
@@ -14,6 +14,10 @@ import {
 import { RaporIndicator, SchoolProfile } from '../data/simantapData';
 import { validateRaporUpload } from '../utils/petaMutuMath';
 import { parseRaporFileBuffer } from '../utils/raporFileParser';
+import {
+  loadPersistedRaporUploadState,
+  savePersistedRaporUploadState,
+} from '../utils/storagePersistence';
 
 export interface RaporSchoolUpdatePayload {
   npsn: string;
@@ -100,28 +104,52 @@ export const UploadRaporPendidikanTab: React.FC<UploadRaporPendidikanTabProps> =
   onApplyNewRaporData,
   onOpenRktGenerator,
 }) => {
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [initialUploadState] = useState(() =>
+    loadPersistedRaporUploadState([
+      {
+        id: 'hist-1',
+        filename: `Rapor_Pendidikan_${school.npsn}_Tahun_2025_2026.xlsx`,
+        schoolLabel: `${school.name} (${school.npsn})`,
+        releaseYear: '2025/2026',
+        uploadDate: '24 Agustus 2025, 10:14 WIB',
+        uploadedBy: school.principal || 'Pengguna ARP',
+        fileSize: '1.8 MB',
+        status: 'Tersinkronisasi',
+        summaryDelta: '+3.2 Rata-rata SPM',
+      },
+    ])
+  );
+
+  const [selectedFileMeta, setSelectedFileMeta] = useState<{ name: string; size: number } | null>(
+    initialUploadState.pendingFileMeta
+  );
   const [isProcessing, setIsProcessing] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
-  const [previewData, setPreviewData] = useState<RaporIndicator[] | null>(null);
-  const [previewSchool, setPreviewSchool] = useState<RaporSchoolUpdatePayload | null>(null);
-  const [selectedReleaseYear, setSelectedReleaseYear] = useState<string>('2026/2027 (Rilis Terbaru)');
+  const [previewData, setPreviewData] = useState<RaporIndicator[] | null>(
+    initialUploadState.pendingPreviewData
+  );
+  const [previewSchool, setPreviewSchool] = useState<RaporSchoolUpdatePayload | null>(
+    initialUploadState.pendingPreviewSchool
+  );
+  const [selectedReleaseYear, setSelectedReleaseYear] = useState<string>(
+    initialUploadState.selectedReleaseYear
+  );
   const [syncSuccessNotice, setSyncSuccessNotice] = useState<string | null>(null);
 
-  const [uploadHistory, setUploadHistory] = useState<UploadHistoryItem[]>([
-    {
-      id: 'hist-1',
-      filename: `Rapor_Pendidikan_${school.npsn}_Tahun_2025_2026.xlsx`,
-      schoolLabel: `${school.name} (${school.npsn})`,
-      releaseYear: '2025/2026',
-      uploadDate: '24 Agustus 2025, 10:14 WIB',
-      uploadedBy: school.principal || 'Pengguna ARP',
-      fileSize: '1.8 MB',
-      status: 'Tersinkronisasi',
-      summaryDelta: '+3.2 Rata-rata SPM',
-    },
-  ]);
+  const [uploadHistory, setUploadHistory] = useState<UploadHistoryItem[]>(
+    initialUploadState.uploadHistory
+  );
+
+  useEffect(() => {
+    savePersistedRaporUploadState({
+      uploadHistory,
+      selectedReleaseYear,
+      pendingFileMeta: previewData && previewSchool ? selectedFileMeta : null,
+      pendingPreviewSchool: previewData && previewSchool ? previewSchool : null,
+      pendingPreviewData: previewData && previewSchool ? previewData : null,
+    });
+  }, [uploadHistory, selectedReleaseYear, selectedFileMeta, previewSchool, previewData]);
 
   const sampleIndicators: RaporIndicator[] = [
     {
@@ -231,7 +259,7 @@ export const UploadRaporPendidikanTab: React.FC<UploadRaporPendidikanTabProps> =
   };
 
   const processUploadedFile = async (file: File) => {
-    setSelectedFile(file);
+    setSelectedFileMeta({ name: file.name, size: file.size });
     setValidationError(null);
     setIsProcessing(true);
 
@@ -310,10 +338,7 @@ export const UploadRaporPendidikanTab: React.FC<UploadRaporPendidikanTabProps> =
 
   const handleLoadSampleFile = () => {
     const sampleFilename = 'Rapor_Pendidikan_20536850_SDN_SISIR_03_2026.xlsx';
-    const simulatedFile = new File([''], sampleFilename, {
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    });
-    setSelectedFile(simulatedFile);
+    setSelectedFileMeta({ name: sampleFilename, size: 0 });
     setValidationError(null);
     setIsProcessing(true);
 
@@ -332,6 +357,49 @@ export const UploadRaporPendidikanTab: React.FC<UploadRaporPendidikanTabProps> =
       setPreviewSchool(nextSchool);
       setPreviewData(sampleIndicators);
     }, 500);
+  };
+
+  const commitUploadedHistory = (
+    targetSchool: RaporSchoolUpdatePayload,
+    targetIndicators: RaporIndicator[]
+  ) => {
+    const avgNew =
+      targetIndicators.reduce((acc, item) => acc + item.score, 0) /
+      Math.max(1, targetIndicators.length);
+    const avgOld =
+      currentIndicators.reduce((acc, item) => acc + item.score, 0) /
+      Math.max(1, currentIndicators.length);
+    const deltaAvg = Number((avgNew - avgOld).toFixed(1));
+
+    const newHist: UploadHistoryItem = {
+      id: `hist-${Date.now()}`,
+      filename: selectedFileMeta
+        ? selectedFileMeta.name
+        : `Rapor_Pendidikan_${targetSchool.npsn}.xlsx`,
+      schoolLabel: `${targetSchool.name} (${targetSchool.npsn})`,
+      releaseYear: selectedReleaseYear,
+      uploadDate: 'Hari ini, ' + new Date().toLocaleTimeString('id-ID') + ' WIB',
+      uploadedBy: 'Pengguna ARP',
+      fileSize:
+        selectedFileMeta && selectedFileMeta.size > 0
+          ? `${(selectedFileMeta.size / (1024 * 1024)).toFixed(2)} MB`
+          : '2.1 MB',
+      status: 'Tersinkronisasi',
+      summaryDelta: `${deltaAvg >= 0 ? '+' : ''}${deltaAvg} Rata-rata SPM`,
+    };
+
+    const nextHistory: UploadHistoryItem[] = [
+      newHist,
+      ...uploadHistory.map((h) => ({ ...h, status: 'Arsip' as const })),
+    ];
+    setUploadHistory(nextHistory);
+    savePersistedRaporUploadState({
+      uploadHistory: nextHistory,
+      selectedReleaseYear,
+      pendingFileMeta: null,
+      pendingPreviewSchool: null,
+      pendingPreviewData: null,
+    });
   };
 
   const handleApplySync = () => {
@@ -354,34 +422,13 @@ export const UploadRaporPendidikanTab: React.FC<UploadRaporPendidikanTabProps> =
       province: previewSchool.province.trim(),
     });
 
-    const avgNew =
-      previewData.reduce((acc, item) => acc + item.score, 0) / Math.max(1, previewData.length);
-    const avgOld =
-      currentIndicators.reduce((acc, item) => acc + item.score, 0) /
-      Math.max(1, currentIndicators.length);
-    const deltaAvg = Number((avgNew - avgOld).toFixed(1));
-
-    const newHist: UploadHistoryItem = {
-      id: `hist-${Date.now()}`,
-      filename: selectedFile ? selectedFile.name : `Rapor_Pendidikan_${previewSchool.npsn}.xlsx`,
-      schoolLabel: `${previewSchool.name} (${previewSchool.npsn})`,
-      releaseYear: selectedReleaseYear,
-      uploadDate: 'Hari ini, ' + new Date().toLocaleTimeString('id-ID') + ' WIB',
-      uploadedBy: 'Pengguna ARP',
-      fileSize: selectedFile && selectedFile.size > 0
-        ? `${(selectedFile.size / (1024 * 1024)).toFixed(2)} MB`
-        : '2.1 MB',
-      status: 'Tersinkronisasi',
-      summaryDelta: `${deltaAvg >= 0 ? '+' : ''}${deltaAvg} Rata-rata SPM`,
-    };
-
-    setUploadHistory([newHist, ...uploadHistory.map((h) => ({ ...h, status: 'Arsip' as const }))]);
+    commitUploadedHistory(previewSchool, previewData);
     setSyncSuccessNotice(
       `Sumber tunggal diperbarui ke ${previewSchool.name} (NPSN: ${previewSchool.npsn}) — seluruh 8 SNP, Rapor Pendidikan, dan Generator RKT telah disinkronkan!`
     );
     setPreviewData(null);
     setPreviewSchool(null);
-    setSelectedFile(null);
+    setSelectedFileMeta(null);
 
     setTimeout(() => {
       setSyncSuccessNotice(null);
@@ -483,11 +530,11 @@ export const UploadRaporPendidikanTab: React.FC<UploadRaporPendidikanTabProps> =
                 <label htmlFor="rapor-file" className="cursor-pointer block">
                   <FileSpreadsheet className="w-9 h-9 text-emerald-600 mx-auto mb-2" />
                   <p className="font-bold text-slate-800 text-sm">
-                    {selectedFile ? selectedFile.name : 'Pilih Berkas Rapor Pendidikan'}
+                    {selectedFileMeta ? selectedFileMeta.name : 'Pilih Berkas Rapor Pendidikan'}
                   </p>
                   <p className="text-[11px] text-slate-500 mt-1">
-                    {selectedFile
-                      ? `Ukuran berkas: ${(selectedFile.size / (1024 * 1024)).toFixed(2)} MB • Siap disinkronkan`
+                    {selectedFileMeta
+                      ? `Ukuran berkas: ${(selectedFileMeta.size / (1024 * 1024)).toFixed(2)} MB • Siap disinkronkan`
                       : 'Format didukung: Excel (.xlsx / .xls), CSV, atau PDF hasil unduh Rapor Pendidikan'}
                   </p>
                 </label>
@@ -711,7 +758,7 @@ export const UploadRaporPendidikanTab: React.FC<UploadRaporPendidikanTabProps> =
                     onClick={() => {
                       setPreviewData(null);
                       setPreviewSchool(null);
-                      setSelectedFile(null);
+                      setSelectedFileMeta(null);
                     }}
                     className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition"
                   >
@@ -724,8 +771,14 @@ export const UploadRaporPendidikanTab: React.FC<UploadRaporPendidikanTabProps> =
                       onClick={() => {
                         if (previewSchool) {
                           onApplyNewRaporData(previewData, selectedReleaseYear, previewSchool);
+                          commitUploadedHistory(previewSchool, previewData);
                         }
-                        onOpenRktGenerator(previewData, previewSchool || undefined);
+                        const appliedSchool = previewSchool || undefined;
+                        const appliedData = previewData;
+                        setPreviewData(null);
+                        setPreviewSchool(null);
+                        setSelectedFileMeta(null);
+                        onOpenRktGenerator(appliedData, appliedSchool);
                       }}
                       className="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 font-bold text-xs flex items-center gap-1.5 transition"
                       title="Sinkronkan berkas ini dan langsung buat RKT otomatis"
