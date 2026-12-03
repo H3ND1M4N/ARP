@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Sparkles,
   BrainCircuit,
@@ -13,6 +13,7 @@ import {
   Lightbulb,
 } from 'lucide-react';
 import { SchoolProfile, SnpStandardData, RaporIndicator } from '../data/simantapData';
+import { buildDeterministicRootCauseAnalysis } from '../utils/aiRootCauseFallback';
 
 interface AiThinkingAssistantTabProps {
   school: SchoolProfile;
@@ -33,21 +34,22 @@ export const AiThinkingAssistantTab: React.FC<AiThinkingAssistantTabProps> = ({
   );
   const [isGenerating, setIsGenerating] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<string | null>(null);
-  const [modelUsed, setModelUsed] = useState<string>('gemini-4-argon (Thinking Level: HIGH)');
+  const [modelUsed, setModelUsed] = useState<string>('Gemini 4 Flash (Analisis Terpadu)');
   const [copied, setCopied] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const lastAutoQueryRef = useRef<string>('');
 
   // Preset query prompts
   const presets = [
     {
       label: 'Akar Masalah Numerasi & Sarpras',
       prompt:
-        `Lakukan diagnosis akar masalah mendalam mengapa Standar Sarpras dan Numerasi ${school.name} perlu penguatan, lalu petakan program benahi RKT dengan kode anggaran ARKAS.`,
+        `Lakukan diagnosis akar masalah mendalam mengapa Standar Sarpras dan Numerasi ${school.name} perlu penguatan, lalu petakan program benahi RKT dengan kode anggaran ARKAS 4.3.2.`,
     },
     {
       label: 'Optimalisasi Kombel Non-Biaya',
       prompt:
-        `Susun program kerja Komunitas Belajar (Kombel) Guru ${school.name} berbasis kegiatan non-biaya untuk percepatan adopsi Asesmen Diagnostik Numerasi dan PMM.`,
+        `Susun program kerja Komunitas Belajar (Kombel) Guru ${school.name} berbasis kegiatan non-biaya untuk percepatan adopsi Asesmen Diagnostik Numerasi dan Ruang GTK.`,
     },
     {
       label: 'Format Narasi Rekomendasi Mandiri',
@@ -63,44 +65,73 @@ export const AiThinkingAssistantTab: React.FC<AiThinkingAssistantTabProps> = ({
     setIsGenerating(true);
     setErrorMsg(null);
 
+    const payload = {
+      schoolName: school.name,
+      npsn: school.npsn,
+      snpScores: standards.map((s) => ({
+        code: s.code,
+        name: s.name,
+        score: s.score,
+        scale7: s.scale7,
+        category: s.category,
+      })),
+      raporPendidikan: raporIndicators.map((r) => ({
+        code: r.code,
+        name: r.name,
+        score: r.score,
+        label: r.label,
+      })),
+      userQuery: textToSend,
+    };
+
+    const applyLocalFallbackAnalysis = () => {
+      const localAnalysis = buildDeterministicRootCauseAnalysis(payload);
+      setAnalysisResult(localAnalysis);
+      setModelUsed('Analitik Mutu Terpadu (Mode Mandiri Offline/Lokal)');
+      setErrorMsg(null);
+    };
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 14000);
+
     try {
       const response = await fetch('/api/ai/peta-mutu-analisis', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          schoolName: school.name,
-          npsn: school.npsn,
-          snpScores: standards.map((s) => ({
-            code: s.code,
-            name: s.name,
-            score: s.score,
-            scale7: s.scale7,
-            category: s.category,
-          })),
-          raporPendidikan: raporIndicators.map((r) => ({
-            code: r.code,
-            name: r.name,
-            score: r.score,
-            label: r.label,
-          })),
-          userQuery: textToSend,
-        }),
+        body: JSON.stringify(payload),
+        signal: controller.signal,
       });
 
+      const contentType = response.headers.get('content-type') || '';
+      if (!response.ok || !contentType.toLowerCase().includes('application/json')) {
+        applyLocalFallbackAnalysis();
+        return;
+      }
+
       const data = await response.json();
-      if (data.success) {
+      if (data && data.success && data.analysis) {
         setAnalysisResult(data.analysis);
-        setModelUsed(data.modelUsed ? `${data.modelUsed} (Thinking Level: HIGH)` : 'gemini-4-argon (Thinking Level: HIGH)');
+        setModelUsed(data.modelUsed || 'Gemini 4 Flash (Analisis Terpadu)');
       } else {
-        setErrorMsg(data.error || 'Terjadi kendala saat memproses analisis.');
+        applyLocalFallbackAnalysis();
       }
     } catch (err: any) {
-      console.error('Fetch error:', err);
-      setErrorMsg('Gagal menghubungi server analisis AI.');
+      console.warn('Server analisis AI tidak terjangkau, menggunakan analisis lokal:', err);
+      applyLocalFallbackAnalysis();
     } finally {
+      window.clearTimeout(timeoutId);
       setIsGenerating(false);
     }
   };
+
+  useEffect(() => {
+    const trimmed = initialQuery.trim();
+    if (trimmed && trimmed !== lastAutoQueryRef.current) {
+      lastAutoQueryRef.current = trimmed;
+      setQuery(trimmed);
+      void handleGenerate(trimmed);
+    }
+  }, [initialQuery]);
 
   const handleCopy = () => {
     if (analysisResult) {
