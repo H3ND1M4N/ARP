@@ -38,6 +38,7 @@ export const AiThinkingAssistantTab: React.FC<AiThinkingAssistantTabProps> = ({
   const [copied, setCopied] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const lastAutoQueryRef = useRef<string>('');
+  const latestRequestIdRef = useRef<number>(0);
 
   // Preset query prompts
   const presets = [
@@ -59,32 +60,34 @@ export const AiThinkingAssistantTab: React.FC<AiThinkingAssistantTabProps> = ({
   ];
 
   const handleGenerate = async (queryText?: string) => {
-    const textToSend = queryText || query;
-    if (!textToSend.trim()) return;
+    const textToSend = (queryText ?? query).trim();
+    if (!textToSend) return;
 
+    const requestId = ++latestRequestIdRef.current;
     setIsGenerating(true);
     setErrorMsg(null);
 
     const payload = {
-      schoolName: school.name,
-      npsn: school.npsn,
-      snpScores: standards.map((s) => ({
+      schoolName: school?.name || 'SD NEGERI GUNUNGSARI 04 BATU',
+      npsn: school?.npsn || '20536900',
+      snpScores: (standards || []).map((s) => ({
         code: s.code,
         name: s.name,
-        score: s.score,
-        scale7: s.scale7,
+        score: Number(s.score ?? 0),
+        scale7: Number(s.scale7 ?? 0),
         category: s.category,
       })),
-      raporPendidikan: raporIndicators.map((r) => ({
+      raporPendidikan: (raporIndicators || []).map((r) => ({
         code: r.code,
         name: r.name,
-        score: r.score,
+        score: Number(r.score ?? 0),
         label: r.label,
       })),
       userQuery: textToSend,
     };
 
     const applyLocalFallbackAnalysis = () => {
+      if (latestRequestIdRef.current !== requestId) return;
       const localAnalysis = buildDeterministicRootCauseAnalysis(payload);
       setAnalysisResult(localAnalysis);
       setModelUsed('Analitik Mutu Terpadu (Mode Mandiri Offline/Lokal)');
@@ -92,11 +95,12 @@ export const AiThinkingAssistantTab: React.FC<AiThinkingAssistantTabProps> = ({
     };
 
     const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 14000);
+    const timeoutId = window.setTimeout(() => controller.abort(), 11500);
 
     try {
       const response = await fetch('/api/ai/peta-mutu-analisis', {
         method: 'POST',
+        cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
         signal: controller.signal,
@@ -109,18 +113,22 @@ export const AiThinkingAssistantTab: React.FC<AiThinkingAssistantTabProps> = ({
       }
 
       const data = await response.json();
+      if (latestRequestIdRef.current !== requestId) return;
+
       if (data && data.success && data.analysis) {
         setAnalysisResult(data.analysis);
         setModelUsed(data.modelUsed || 'Gemini 4 Flash (Analisis Terpadu)');
+        setErrorMsg(null);
       } else {
         applyLocalFallbackAnalysis();
       }
-    } catch (err: any) {
-      console.warn('Server analisis AI tidak terjangkau, menggunakan analisis lokal:', err);
+    } catch {
       applyLocalFallbackAnalysis();
     } finally {
       window.clearTimeout(timeoutId);
-      setIsGenerating(false);
+      if (latestRequestIdRef.current === requestId) {
+        setIsGenerating(false);
+      }
     }
   };
 
@@ -155,13 +163,13 @@ export const AiThinkingAssistantTab: React.FC<AiThinkingAssistantTabProps> = ({
                 <span className="text-xs font-bold px-2 py-0.5 rounded bg-amber-400 text-slate-950 uppercase font-mono">
                   High Thinking Mode
                 </span>
-                <span className="text-xs text-amber-300 font-mono">Model: gemini-4-argon</span>
+                <span className="text-xs text-amber-300 font-mono">Model: Gemini 4 Flash</span>
               </div>
               <h3 className="text-xl font-bold mt-1 text-white">
                 Konsultasi & Analisis Mutu Cerdas Personal by Hendy Firmansyah
               </h3>
               <p className="text-xs text-slate-300 mt-1 max-w-2xl leading-relaxed">
-                Asisten AI menggunakan model penalaran tinggi (gemini-4-argon dengan mode berpikir mendalam) untuk mengurai interkoneksi kompleks antara 8 Standar Nasional Pendidikan, indikator Rapor Pendidikan, dan regulasi anggaran ARKAS.
+                Asisten AI menggunakan penalaran terpadu untuk mengurai interkoneksi kompleks antara 8 Standar Nasional Pendidikan, indikator Rapor Pendidikan, dan regulasi anggaran ARKAS.
               </p>
             </div>
           </div>
@@ -246,7 +254,7 @@ export const AiThinkingAssistantTab: React.FC<AiThinkingAssistantTabProps> = ({
         <div className="bg-slate-900 text-white p-6 rounded-2xl border border-slate-800 animate-pulse space-y-3">
           <div className="flex items-center gap-2.5 text-amber-400">
             <BrainCircuit className="w-5 h-5 animate-spin" />
-            <span className="font-bold text-sm">Gemini 4 Argon sedang melakukan penalaran mendalam...</span>
+            <span className="font-bold text-sm">Gemini 4 Flash sedang melakukan penalaran mendalam...</span>
           </div>
           <div className="space-y-1.5 text-xs text-slate-400 pl-7">
             <p>1. Menautkan 8 Standar Nasional Pendidikan (SNP) dengan rapor numerasi {school.name}...</p>
