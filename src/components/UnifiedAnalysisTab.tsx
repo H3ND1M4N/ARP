@@ -45,7 +45,7 @@ export const UnifiedAnalysisTab: React.FC<UnifiedAnalysisTabProps> = ({
       <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <p className="text-xs text-slate-500">
-            {school.name} · NPSN {school.npsn} · Pusat Analisis Terpadu
+            {school.name} · NPSN {school.npsn} · Kurikulum Merdeka Deep Learning (Update 2026)
           </p>
           <h2 className="text-lg font-bold text-slate-900 mt-0.5">
             Analisis Mutu, Strategi &amp; Rekomendasi AI

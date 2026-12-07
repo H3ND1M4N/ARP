@@ -30,7 +30,7 @@ export const AiThinkingAssistantTab: React.FC<AiThinkingAssistantTabProps> = ({
 }) => {
   const [query, setQuery] = useState(
     initialQuery ||
-      `Analisis mendalam akar masalah capaian numerasi dan sarpras ${school.name} serta buat rekomendasi RKT 2027 lengkap dengan kode kegiatan ARKAS`
+      `Analisis mendalam akar masalah capaian numerasi dan sarpras ${school.name} dengan pendekatan Kurikulum Merdeka Deep Learning (Update 2026) serta rekomendasi RKT ARKAS 4.3.2 & Non-ARKAS`
   );
   const [isGenerating, setIsGenerating] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<string | null>(null);
@@ -43,19 +43,19 @@ export const AiThinkingAssistantTab: React.FC<AiThinkingAssistantTabProps> = ({
   // Preset query prompts
   const presets = [
     {
-      label: 'Akar Masalah Numerasi & Sarpras',
+      label: 'Deep Learning 2026: Numerasi & Sarpras',
       prompt:
-        `Lakukan diagnosis akar masalah mendalam mengapa Standar Sarpras dan Numerasi ${school.name} perlu penguatan, lalu petakan program benahi RKT dengan kode anggaran ARKAS 4.3.2.`,
+        `Lakukan diagnosis akar masalah mengapa Standar Sarpras dan Numerasi ${school.name} perlu penguatan melalui pembelajaran Berkesadaran–Bermakna–Menggembirakan (Deep Learning Update 2026), lalu petakan program benahi RKT ARKAS 4.3.2.`,
     },
     {
-      label: 'Optimalisasi Kombel Non-Biaya',
+      label: 'Kombel Deep Learning Non-Biaya',
       prompt:
-        `Susun program kerja Komunitas Belajar (Kombel) Guru ${school.name} berbasis kegiatan non-biaya untuk percepatan adopsi Asesmen Diagnostik Numerasi dan Ruang GTK.`,
+        `Susun program kerja Komunitas Belajar (Kombel) Guru ${school.name} berbasis siklus Memahami–Mengaplikasi–Merefleksi dan Ruang GTK tanpa biaya (Non-ARKAS Rp 0).`,
     },
     {
-      label: 'Format Narasi Rekomendasi Mandiri',
+      label: '8 Dimensi Profil Lulusan & 8 SNP',
       prompt:
-        `Buatkan draf laporan telaah dan catatan rekomendasi strategis terhadap pemenuhan 8 SNP untuk ${school.name}.`,
+        `Buatkan draf laporan telaah strategi penguatan 8 Dimensi Profil Lulusan Kurikulum Merdeka Update 2026 terhadap pemenuhan 8 SNP untuk ${school.name}.`,
     },
   ];
 

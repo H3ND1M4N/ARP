@@ -80,9 +80,13 @@ test('buildIntegratedStrategicSynthesis selects best-fit strategy and top 3 ARKA
   );
 
   assert.ok(synthesis.recommendedApproachTitle.includes('Pilihan Terbaik AI'));
+  assert.ok(synthesis.recommendedApproachTitle.includes('Deep Learning 2026'));
+  assert.equal(synthesis.deepLearning2026.pillars.length, 3);
+  assert.ok(synthesis.deepLearning2026.targetGraduateDimensions.length >= 4);
   assert.equal(synthesis.frameworkComparison.length, 4);
   assert.equal(synthesis.frameworkComparison.filter((f) => f.isRecommended).length, 1);
   assert.equal(synthesis.topBestActions.length, 3);
+  assert.ok(synthesis.topBestActions.every((a) => Boolean(a.deepLearningTag)));
   assert.ok(synthesis.topBestActions.some((a) => a.fundingType === 'ARKAS 4.3.2'));
   assert.ok(synthesis.topBestActions.some((a) => a.fundingType === 'Non-ARKAS (Rp 0)'));
 });
@@ -127,8 +131,9 @@ test('saveCustomSoarEntries, loadCustomSoarEntries, and formatSoarReportText inc
   );
 
   const text = formatSoarReportText(matrix, loaded, irbRows, swot, bestChoice);
-  assert.ok(text.includes('LAPORAN ANALISIS TERPADU (SOAR + IRB + SWOT & PILIHAN TERBAIK AI)'));
-  assert.ok(text.includes('=== ANALISIS IRB (IDENTIFIKASI - REFLEKSI - BENAHI) ==='));
+  assert.ok(text.includes('LAPORAN ANALISIS TERPADU (SOAR + IRB + SWOT · KURIKULUM MERDEKA DEEP LEARNING 2026)'));
+  assert.ok(text.includes('=== ANALISIS IRB (IDENTIFIKASI - REFLEKSI - BENAHI · DEEP LEARNING 2026) ==='));
+  assert.ok(text.includes('[DL 2026]'));
   assert.ok(text.includes('=== MATRIKS SOAR ==='));
   assert.ok(text.includes('=== MATRIKS SWOT ==='));
   assert.ok(text.includes('Klinik Numerasi Berbasis Komite Sekolah'));

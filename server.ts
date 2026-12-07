@@ -59,7 +59,7 @@ app.post('/api/ai/peta-mutu-analisis', async (req, res) => {
       });
     }
 
-    const promptText = `Lakukan analisis mendalam Peta Mutu Pendidikan untuk:
+    const promptText = `Lakukan analisis mendalam Peta Mutu Pendidikan berbasis Kurikulum Merdeka Pembelajaran Mendalam (Deep Learning) Update 2026 untuk:
 Nama Satuan Pendidikan: ${schoolName || 'SD NEGERI GUNUNGSARI 04 BATU'}
 NPSN: ${npsn || '20536900'}
 
@@ -70,14 +70,15 @@ Indikator Prioritas Rapor Pendidikan:
 ${JSON.stringify(raporPendidikan || [], null, 2)}
 
 Fokus / Pertanyaan Pengguna:
-${userQuery || 'Lakukan diagnosis akar masalah dan rekomendasikan intervensi RKT berbasis ARKAS 4.3.2 untuk meningkatkan skor terendah.'}
+${userQuery || 'Lakukan diagnosis akar masalah dan rekomendasikan intervensi RKT berbasis Kurikulum Merdeka Deep Learning 2026 serta ARKAS 4.3.2 untuk meningkatkan skor terendah.'}
 
 Mohon sertakan secara terstruktur:
 1. DIAGNOSIS STRATEGIS & KORELASI ANTAR STANDAR (8 SNP).
-2. IDENTIFIKASI AKAR MASALAH UTAMA (Spesifik per indikator Rapor Pendidikan).
-3. PROGRAM BENAHI RKT 2027 (TW I-IV, berbayar & non-biaya).
-4. PEMETAAN KODE REKENING ARKAS 4.3.2 KEMENDIKDASMEN & OPSI NON-ARKAS (Rp 0).
-5. CATATAN TINDAK LANJUT & SUPERVISI.`;
+2. PENERAPAN KURIKULUM MERDEKA DEEP LEARNING UPDATE 2026 (3 Prinsip: Berkesadaran/Mindful, Bermakna/Meaningful, Menggembirakan/Joyful; 3 Pengalaman Belajar: Memahami–Mengaplikasi–Merefleksi; serta 8 Dimensi Profil Lulusan).
+3. IDENTIFIKASI AKAR MASALAH UTAMA (Spesifik per indikator Rapor Pendidikan).
+4. PROGRAM BENAHI RKT 2027 (TW I-IV, berbayar ARKAS 4.3.2 & swadaya Non-ARKAS Rp 0).
+5. PEMETAAN KODE REKENING ARKAS 4.3.2 KEMENDIKDASMEN & OPSI NON-ARKAS (Rp 0).
+6. CATATAN TINDAK LANJUT & SUPERVISI.`;
 
     const callWithTimeout = <T>(promise: Promise<T>, ms: number): Promise<T> => {
       return Promise.race([
@@ -95,7 +96,7 @@ Mohon sertakan secara terstruktur:
           contents: promptText,
           config: {
             systemInstruction:
-              'Anda adalah Tenaga Ahli Penjaminan Mutu Pendidikan di Indonesia. Anda memiliki keahlian komprehensif dalam Rapor Pendidikan, 8 Standar Nasional Pendidikan (SNP), Perencanaan Berbasis Data (PBD), Rencana Kegiatan Tahunan (RKT), serta penganggaran ARKAS 4.3.2 Kemendikdasmen dan kegiatan Non-ARKAS (Rp 0). Berikan analisis mendalam dalam Bahasa Indonesia yang tajam dan dapat langsung diterapkan.',
+              'Anda adalah Tenaga Ahli Penjaminan Mutu Pendidikan & Kurikulum Merdeka di Indonesia. Anda menguasai Rapor Pendidikan, 8 Standar Nasional Pendidikan (SNP), Perencanaan Berbasis Data (PBD: IRB), analisis SOAR & SWOT, pendekatan Pembelajaran Mendalam (Deep Learning Update 2026 Kemendikdasmen: Berkesadaran, Bermakna, Menggembirakan; Memahami–Mengaplikasi–Merefleksi; 8 Dimensi Profil Lulusan), RKT, serta penganggaran ARKAS 4.3.2 dan kegiatan Non-ARKAS (Rp 0). Berikan analisis mendalam dalam Bahasa Indonesia yang tajam dan dapat langsung diterapkan.',
           },
         }),
         10000
