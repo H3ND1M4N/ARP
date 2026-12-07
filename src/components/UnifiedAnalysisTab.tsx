@@ -148,6 +148,9 @@ export const UnifiedAnalysisTab: React.FC<UnifiedAnalysisTabProps> = ({
 
       {subView === 'rootcause' && (
         <RootCauseTab
+          school={school}
+          standards={standards}
+          raporIndicators={raporIndicators}
           onSelectActionToArkas={() => onSelectActionToArkas()}
           onLaunchAiThinking={(focus) =>
             onLaunchAiThinking(

@@ -1,23 +1,35 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   GitMerge,
-  AlertCircle,
   ArrowRight,
   Lightbulb,
-  CheckCircle2,
   Sparkles,
 } from 'lucide-react';
-import { DEFAULT_ROOT_CAUSES } from '../data/simantapData';
+import { RaporIndicator, SchoolProfile, SnpStandardData } from '../data/simantapData';
+import { buildDynamicRootCauses } from '../utils/rootCauseDynamic';
 
 interface RootCauseTabProps {
+  school: SchoolProfile;
+  standards: SnpStandardData[];
+  raporIndicators: RaporIndicator[];
   onSelectActionToArkas: (actionText: string) => void;
   onLaunchAiThinking: (focus: string) => void;
 }
 
 export const RootCauseTab: React.FC<RootCauseTabProps> = ({
+  school,
+  standards,
+  raporIndicators,
   onSelectActionToArkas,
   onLaunchAiThinking,
 }) => {
+  const dynamicRootCauses = useMemo(
+    () => buildDynamicRootCauses(school, standards, raporIndicators),
+    [school, standards, raporIndicators]
+  );
+
+  const focusTopic = dynamicRootCauses[0]?.issueIndicator || 'Akar Masalah Mutu & Sarpras';
+
   return (
     <div className="space-y-6">
       {/* Intro Header */}
@@ -26,16 +38,16 @@ export const RootCauseTab: React.FC<RootCauseTabProps> = ({
           <div className="flex items-center gap-2">
             <GitMerge className="w-5 h-5 text-amber-600" />
             <h3 className="text-base font-bold text-slate-900">
-              Analisis Akar Masalah (Root Cause Analysis PBD)
+              Analisis Akar Masalah (Root Cause Analysis PBD) — {school.name}
             </h3>
           </div>
           <p className="text-xs text-slate-500 mt-1 max-w-3xl">
-            ARP mengidentifikasi korelasi kausalitas antar 8 Standar Nasional Pendidikan (SNP) untuk menemukan akar permasalahan sesungguhnya di balik capaian indikator yang masih berwarna kuning/merah.
+            ARP mengidentifikasi korelasi kausalitas antar 8 Standar Nasional Pendidikan (SNP) untuk menemukan akar permasalahan sesungguhnya di balik indikator Rapor Pendidikan {school.name} yang masih perlu pembenahan.
           </p>
         </div>
 
         <button
-          onClick={() => onLaunchAiThinking('Akar Masalah Numerasi & Sarpras')}
+          onClick={() => onLaunchAiThinking(focusTopic)}
           className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-bold text-xs flex items-center gap-2 shadow-md shadow-amber-600/20 shrink-0"
         >
           <Sparkles className="w-4 h-4" />
@@ -45,7 +57,7 @@ export const RootCauseTab: React.FC<RootCauseTabProps> = ({
 
       {/* Root Cause Cards */}
       <div className="space-y-6">
-        {DEFAULT_ROOT_CAUSES.map((rc) => (
+        {dynamicRootCauses.map((rc) => (
           <div
             key={rc.id}
             className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"

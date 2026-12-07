@@ -94,8 +94,8 @@ export const PenyesuaianAnggaranTab: React.FC<PenyesuaianAnggaranTabProps> = ({
           <span className="text-lg font-black text-amber-400 font-mono block">
             {formatRupiah(totalBosReguler)}
           </span>
-          <span className="text-[10px] text-slate-400 block">
-            148 Siswa × Rp 900.000 / tahun (Kota Batu)
+          <span className="text-[10px] text-slate-400 block tabular-nums">
+            {school.studentsCount} Siswa × Rp 900.000 / tahun ({school.city})
           </span>
         </div>
       </div>

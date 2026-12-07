@@ -14,16 +14,23 @@ import { RaporIndicator } from '../data/simantapData';
 interface RaporPendidikanTabProps {
   indicators: RaporIndicator[];
   onOpenAiRecommendation: (indicatorCode: string) => void;
+  onOpenKurikulum?: () => void;
+  onOpenRktGenerator?: () => void;
 }
 
 export const RaporPendidikanTab: React.FC<RaporPendidikanTabProps> = ({
   indicators,
   onOpenAiRecommendation,
+  onOpenKurikulum,
+  onOpenRktGenerator,
 }) => {
+  const baikCount = indicators.filter((ind) => ind.label === 'Baik').length;
+  const needFixCount = Math.max(0, indicators.length - baikCount);
+
   return (
     <div className="space-y-6">
       {/* Intro Banner */}
-      <div className="bg-gradient-to-r from-blue-900 to-indigo-900 text-white p-5 rounded-2xl shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="bg-gradient-to-r from-blue-900 to-indigo-900 text-white p-5 rounded-2xl shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
         <div>
           <span className="text-[11px] font-bold uppercase tracking-wider bg-amber-400 text-slate-950 px-2 py-0.5 rounded font-mono">
             Rapor Pendidikan 2026
@@ -34,16 +41,38 @@ export const RaporPendidikanTab: React.FC<RaporPendidikanTabProps> = ({
           <p className="text-xs text-blue-200 mt-0.5 max-w-2xl">
             Hasil evaluasi mutu berdasarkan Asesmen Nasional (ANBK), Survei Karakter, dan Survei Lingkungan Belajar (Sulinjar) yang diselaraskan dengan instrumen analitik Peta Mutu karya Hendy Firmansyah.
           </p>
+          {(onOpenKurikulum || onOpenRktGenerator) && (
+            <div className="flex flex-wrap items-center gap-2 mt-3">
+              {onOpenKurikulum && (
+                <button
+                  type="button"
+                  onClick={onOpenKurikulum}
+                  className="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition whitespace-nowrap"
+                >
+                  Susun Kurikulum (KSP) dari Rapor &rarr;
+                </button>
+              )}
+              {onOpenRktGenerator && (
+                <button
+                  type="button"
+                  onClick={onOpenRktGenerator}
+                  className="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold transition whitespace-nowrap"
+                >
+                  Generate RKT Otomatis &rarr;
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
-        <div className="flex items-center gap-2 bg-blue-950/60 p-3 rounded-xl border border-blue-700/50 text-xs shrink-0">
+        <div className="flex items-center gap-2 bg-blue-950/60 p-3 rounded-xl border border-blue-700/50 text-xs shrink-0 tabular-nums">
           <div className="text-center px-3 border-r border-blue-700">
             <span className="text-[10px] text-blue-300 block">Indikator Baik</span>
-            <span className="text-lg font-bold text-emerald-400">5 Indikator</span>
+            <span className="text-lg font-bold text-emerald-400">{baikCount} Indikator</span>
           </div>
           <div className="text-center px-3">
             <span className="text-[10px] text-amber-300 block">Perlu Peningkatan</span>
-            <span className="text-lg font-bold text-amber-400">2 Indikator</span>
+            <span className="text-lg font-bold text-amber-400">{needFixCount} Indikator</span>
           </div>
         </div>
       </div>

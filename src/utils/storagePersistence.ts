@@ -10,6 +10,14 @@ import { RktActionItem } from './petaMutuMath';
 export const ARP_APP_STATE_STORAGE_KEY = 'arp_persisted_rapor_state_v1';
 export const ARP_RAPOR_UPLOAD_STORAGE_KEY = 'arp_persisted_rapor_upload_v1';
 
+export type PersistedActiveTab =
+  | 'upload-rapor'
+  | 'peta-mutu'
+  | 'analisis'
+  | 'kurikulum'
+  | 'anggaran'
+  | 'rkt';
+
 export interface PersistedAppState {
   currentSchool: SchoolProfile;
   snpStandards: SnpStandardData[];
@@ -18,16 +26,10 @@ export interface PersistedAppState {
   rktDocuments: RktDocument[];
   rktItems: RktActionItem[];
   selectedYear: '2026' | '2025' | '2024';
-  activeTab:
-    | 'snp'
-    | 'rapor'
-    | 'upload-rapor'
-    | 'analisis'
-    | 'arkas'
-    | 'penyesuaian-anggaran'
-    | 'rkt'
-    | 'rkt-output';
+  activeTab: PersistedActiveTab;
+  mutuSubView?: 'snp' | 'rapor';
   analysisSubView?: 'ai-choice' | 'matrices' | 'rootcause' | 'ai-thinking';
+  anggaranSubView?: 'arkas' | 'penyesuaian';
   rktSubView: 'generator' | 'output' | 'upload';
   updatedAt: string;
 }
@@ -133,24 +135,22 @@ export function loadPersistedAppState(
         ? parsed.selectedYear
         : defaults.selectedYear;
 
-    const validSubView =
+    let migratedRktSubView: PersistedAppState['rktSubView'] =
       parsed.rktSubView === 'generator' || parsed.rktSubView === 'output' || parsed.rktSubView === 'upload'
         ? parsed.rktSubView
         : defaults.rktSubView;
 
-    const allowedTabs = new Set([
-      'snp',
-      'rapor',
-      'upload-rapor',
-      'analisis',
-      'arkas',
-      'penyesuaian-anggaran',
-      'rkt',
-      'rkt-output',
-    ]);
+    let migratedMutuSubView: PersistedAppState['mutuSubView'] =
+      parsed.mutuSubView === 'snp' || parsed.mutuSubView === 'rapor'
+        ? parsed.mutuSubView
+        : defaults.mutuSubView || 'snp';
 
-    let validTab: PersistedAppState['activeTab'] = defaults.activeTab;
-    let migratedSubView: PersistedAppState['analysisSubView'] =
+    let migratedAnggaranSubView: PersistedAppState['anggaranSubView'] =
+      parsed.anggaranSubView === 'arkas' || parsed.anggaranSubView === 'penyesuaian'
+        ? parsed.anggaranSubView
+        : defaults.anggaranSubView || 'arkas';
+
+    let migratedAnalysisSubView: PersistedAppState['analysisSubView'] =
       parsed.analysisSubView === 'ai-choice' ||
       parsed.analysisSubView === 'matrices' ||
       parsed.analysisSubView === 'rootcause' ||
@@ -158,19 +158,45 @@ export function loadPersistedAppState(
         ? parsed.analysisSubView
         : defaults.analysisSubView || 'ai-choice';
 
+    const allowedTabs = new Set<PersistedActiveTab>([
+      'upload-rapor',
+      'peta-mutu',
+      'analisis',
+      'kurikulum',
+      'anggaran',
+      'rkt',
+    ]);
+
+    let validTab: PersistedActiveTab = defaults.activeTab;
     const rawTab = typeof parsed.activeTab === 'string' ? (parsed.activeTab as string) : undefined;
+
     if (rawTab) {
-      if (allowedTabs.has(rawTab)) {
-        validTab = rawTab as PersistedAppState['activeTab'];
+      if (allowedTabs.has(rawTab as PersistedActiveTab)) {
+        validTab = rawTab as PersistedActiveTab;
+      } else if (rawTab === 'snp') {
+        validTab = 'peta-mutu';
+        migratedMutuSubView = 'snp';
+      } else if (rawTab === 'rapor') {
+        validTab = 'peta-mutu';
+        migratedMutuSubView = 'rapor';
+      } else if (rawTab === 'arkas') {
+        validTab = 'anggaran';
+        migratedAnggaranSubView = 'arkas';
+      } else if (rawTab === 'penyesuaian-anggaran') {
+        validTab = 'anggaran';
+        migratedAnggaranSubView = 'penyesuaian';
+      } else if (rawTab === 'rkt-output') {
+        validTab = 'rkt';
+        migratedRktSubView = 'output';
       } else if (rawTab === 'rootcause') {
         validTab = 'analisis';
-        migratedSubView = 'rootcause';
+        migratedAnalysisSubView = 'rootcause';
       } else if (rawTab === 'soar') {
         validTab = 'analisis';
-        migratedSubView = 'matrices';
+        migratedAnalysisSubView = 'matrices';
       } else if (rawTab === 'ai-thinking') {
         validTab = 'analisis';
-        migratedSubView = 'ai-thinking';
+        migratedAnalysisSubView = 'ai-thinking';
       }
     }
 
@@ -183,8 +209,10 @@ export function loadPersistedAppState(
       rktItems: validRktItems,
       selectedYear: validYear,
       activeTab: validTab,
-      analysisSubView: migratedSubView,
-      rktSubView: validSubView,
+      mutuSubView: migratedMutuSubView,
+      analysisSubView: migratedAnalysisSubView,
+      anggaranSubView: migratedAnggaranSubView,
+      rktSubView: migratedRktSubView,
       updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : new Date().toISOString(),
     };
   } catch {

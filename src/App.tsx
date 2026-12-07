@@ -8,6 +8,7 @@ import {
   FileSpreadsheet,
   Wallet,
   Compass,
+  GraduationCap,
 } from 'lucide-react';
 import {
   DEFAULT_SCHOOL,
@@ -29,6 +30,7 @@ import {
 } from './utils/petaMutuMath';
 import {
   loadPersistedAppState,
+  PersistedActiveTab,
   savePersistedAppState,
 } from './utils/storagePersistence';
 import { HeaderNav } from './components/HeaderNav';
@@ -38,22 +40,14 @@ import { SnpStandardsTab } from './components/SnpStandardsTab';
 import { RaporPendidikanTab } from './components/RaporPendidikanTab';
 import { UploadRaporPendidikanTab } from './components/UploadRaporPendidikanTab';
 import { UnifiedAnalysisTab, AnalysisSubView } from './components/UnifiedAnalysisTab';
+import { KurikulumSekolahTab } from './components/KurikulumSekolahTab';
 import { ArkasTab } from './components/ArkasTab';
 import { PenyesuaianAnggaranTab } from './components/PenyesuaianAnggaranTab';
 import { RktUploadTab } from './components/RktUploadTab';
-import { RktOfficialOutputTab } from './components/RktOfficialOutputTab';
 import { PrintReportModal } from './components/PrintReportModal';
 import { SingleDoorLogin, ArpSession } from './components/SingleDoorLogin';
 
-export type ActiveTab =
-  | 'snp'
-  | 'rapor'
-  | 'upload-rapor'
-  | 'analisis'
-  | 'arkas'
-  | 'penyesuaian-anggaran'
-  | 'rkt'
-  | 'rkt-output';
+export type ActiveTab = PersistedActiveTab;
 
 const AUTH_STORAGE_KEY = 'arp_single_door_user';
 
@@ -87,8 +81,10 @@ export default function App() {
       rktDocuments: DEFAULT_RKT_DOCUMENTS,
       rktItems: generateRktFromRapor(DEFAULT_RAPOR_INDICATORS, DEFAULT_SCHOOL, '2026/2027').items,
       selectedYear: '2026',
-      activeTab: 'snp',
+      activeTab: 'peta-mutu',
+      mutuSubView: 'snp',
       analysisSubView: 'ai-choice',
+      anggaranSubView: 'arkas',
       rktSubView: 'generator',
     })
   );
@@ -104,8 +100,14 @@ export default function App() {
   const [rktDocuments, setRktDocuments] = useState<RktDocument[]>(initialPersisted.rktDocuments);
 
   const [activeTab, setActiveTab] = useState<ActiveTab>(initialPersisted.activeTab);
+  const [mutuSubView, setMutuSubView] = useState<'snp' | 'rapor'>(
+    initialPersisted.mutuSubView || 'snp'
+  );
   const [analysisSubView, setAnalysisSubView] = useState<AnalysisSubView>(
     initialPersisted.analysisSubView || 'ai-choice'
+  );
+  const [anggaranSubView, setAnggaranSubView] = useState<'arkas' | 'penyesuaian'>(
+    initialPersisted.anggaranSubView || 'arkas'
   );
   const [selectedYear, setSelectedYear] = useState<'2026' | '2025' | '2024'>(
     initialPersisted.selectedYear
@@ -125,7 +127,9 @@ export default function App() {
       rktItems,
       selectedYear,
       activeTab,
+      mutuSubView,
       analysisSubView,
+      anggaranSubView,
       rktSubView,
     });
   }, [
@@ -137,7 +141,9 @@ export default function App() {
     rktItems,
     selectedYear,
     activeTab,
+    mutuSubView,
     analysisSubView,
+    anggaranSubView,
     rktSubView,
   ]);
 
@@ -199,7 +205,7 @@ export default function App() {
     setActiveTab('rkt');
   };
 
-  // Unified single-door login gate (Admin & Peserta)
+  // Unified single-door login gate
   if (!session) {
     return <SingleDoorLogin onLogin={handleLogin} />;
   }
@@ -260,6 +266,15 @@ export default function App() {
     );
   };
 
+  const handleAddKurikulumItemToRkt = (newItem: RktActionItem) => {
+    setRktItems((prev) => {
+      if (prev.some((item) => item.programName === newItem.programName)) {
+        return prev;
+      }
+      return [...prev, newItem];
+    });
+  };
+
   return (
     <div className="min-h-screen bg-slate-100/70 text-slate-800 flex flex-col font-sans">
       {/* Header Nav */}
@@ -273,7 +288,7 @@ export default function App() {
 
       {/* Main Content Area */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 w-full flex-1">
-        {/* School Identity Header Card with manual input for Kepala Sekolah, Pengawas, & NIP */}
+        {/* School Identity Header Card */}
         <SchoolHeaderCard
           school={currentSchool}
           overallScore={overallCalc.averageScore}
@@ -282,220 +297,91 @@ export default function App() {
           onUpdateSchool={(updates) => setCurrentSchool((prev) => ({ ...prev, ...updates }))}
         />
 
-        {/* Tab Navigation Pill Bar */}
-        <div className="bg-white p-1.5 rounded-2xl border border-slate-200/90 shadow-2xs mb-6 overflow-x-auto flex items-center gap-1">
+        {/* Streamlined 6-Step Supervisor & Principal Workflow Nav */}
+        <nav
+          aria-label="Navigasi Alur Kerja Mutu & Kurikulum"
+          className="bg-white p-1.5 rounded-2xl border border-slate-200/90 shadow-2xs mb-6 flex items-center gap-1 overflow-x-auto"
+        >
           <button
-            onClick={() => setActiveTab('snp')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition ${
-              activeTab === 'snp'
+            type="button"
+            onClick={() => setActiveTab('upload-rapor')}
+            className={`px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap shrink-0 transition ${
+              activeTab === 'upload-rapor'
+                ? 'bg-emerald-700 text-white shadow-xs'
+                : 'text-emerald-800 hover:bg-emerald-50'
+            }`}
+          >
+            <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
+            <span>1. Upload Rapor (.xlsx)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('peta-mutu')}
+            className={`px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap shrink-0 transition ${
+              activeTab === 'peta-mutu'
                 ? 'bg-slate-900 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
             <Layers className="w-4 h-4 text-amber-400" />
-            <span>Peta 8 Standar Mutu (SNP)</span>
+            <span>2. Peta Mutu &amp; Rapor</span>
           </button>
 
           <button
-            onClick={() => setActiveTab('rapor')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition ${
-              activeTab === 'rapor'
-                ? 'bg-slate-900 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            }`}
-          >
-            <FileText className="w-4 h-4 text-blue-400" />
-            <span>Rapor Pendidikan & SPM</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('upload-rapor')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition ${
-              activeTab === 'upload-rapor'
-                ? 'bg-emerald-600 text-white shadow-xs'
-                : 'text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 border border-emerald-200'
-            }`}
-          >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
-            <span>Upload Rapor Terbaru</span>
-          </button>
-
-          <button
+            type="button"
             onClick={() => setActiveTab('analisis')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition ${
+            className={`px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap shrink-0 transition ${
               activeTab === 'analisis'
                 ? 'bg-slate-900 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
             <Compass className="w-4 h-4 text-amber-500" />
-            <span>Analisis Mutu &amp; AI</span>
+            <span>3. Analisis Mutu &amp; AI</span>
           </button>
 
           <button
-            onClick={() => setActiveTab('arkas')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition ${
-              activeTab === 'arkas'
+            type="button"
+            onClick={() => setActiveTab('kurikulum')}
+            className={`px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap shrink-0 transition ${
+              activeTab === 'kurikulum'
+                ? 'bg-indigo-700 text-white shadow-xs'
+                : 'text-indigo-800 hover:bg-indigo-50'
+            }`}
+          >
+            <GraduationCap className="w-4 h-4 text-indigo-400" />
+            <span>4. Kurikulum Sekolah (KSP)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('anggaran')}
+            className={`px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap shrink-0 transition ${
+              activeTab === 'anggaran'
                 ? 'bg-slate-900 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
             <Coins className="w-4 h-4 text-emerald-400" />
-            <span>Rekomendasi Program & ARKAS</span>
+            <span>5. Program &amp; Anggaran</span>
           </button>
 
           <button
-            onClick={() => setActiveTab('penyesuaian-anggaran')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition ${
-              activeTab === 'penyesuaian-anggaran'
-                ? 'bg-teal-700 text-white shadow-xs'
-                : 'text-teal-700 hover:text-teal-800 hover:bg-teal-50 border border-teal-200'
-            }`}
-          >
-            <Wallet className="w-4 h-4 text-teal-400" />
-            <span>Penyesuaian Anggaran Sekolah</span>
-          </button>
-
-          <button
+            type="button"
             onClick={() => setActiveTab('rkt')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition ${
+            className={`px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap shrink-0 transition ${
               activeTab === 'rkt'
                 ? 'bg-slate-900 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
             <UploadCloud className="w-4 h-4 text-indigo-400" />
-            <span>Pembuatan RKT & Verifikasi</span>
+            <span>6. RKT &amp; Output Resmi</span>
           </button>
+        </nav>
 
-          <button
-            onClick={() => setActiveTab('rkt-output')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition ${
-              activeTab === 'rkt-output'
-                ? 'bg-emerald-700 text-white shadow-xs'
-                : 'text-emerald-800 hover:text-emerald-900 hover:bg-emerald-50 border border-emerald-200'
-            }`}
-          >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-500" />
-            <span>Hasil Output RKT</span>
-          </button>
-        </div>
-
-        {/* Tab 1: Peta 8 Standar Mutu Pendidikan (SNP) */}
-        {activeTab === 'snp' && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* Left Column: Interactive Radar Chart */}
-              <div className="lg:col-span-5">
-                <RadarChart standards={snpStandards} />
-              </div>
-
-              {/* Right Column: Key SNP Summary Metrics */}
-              <div className="lg:col-span-7 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                    <div>
-                      <h3 className="text-base font-bold text-slate-900">
-                        Ringkasan Capaian Standar Mutu Pendidikan
-                      </h3>
-                      <p className="text-xs text-slate-500">
-                        Evaluasi komprehensif berdasarkan 8 Standar Nasional Pendidikan (SNP)
-                      </p>
-                    </div>
-                    <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                      Tingkat Capaian: {overallCalc.category}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 my-4">
-                    <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                      <span className="text-[10px] uppercase font-bold text-slate-500 block">
-                        Standar Tertinggi
-                      </span>
-                      <span className="text-sm font-bold text-emerald-700 block mt-0.5">
-                        {highestSnp?.code} ({highestSnp?.score})
-                      </span>
-                      <span className="text-[10px] text-slate-500">{highestSnp?.category}</span>
-                    </div>
-
-                    <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                      <span className="text-[10px] uppercase font-bold text-slate-500 block">
-                        Standar Terendah
-                      </span>
-                      <span className="text-sm font-bold text-amber-700 block mt-0.5">
-                        {lowestSnp?.code} ({lowestSnp?.score})
-                      </span>
-                      <span className="text-[10px] text-slate-500">Prioritas pembenahan</span>
-                    </div>
-
-                    <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                      <span className="text-[10px] uppercase font-bold text-slate-500 block">
-                        Kualitas Proses
-                      </span>
-                      <span className="text-sm font-bold text-blue-700 block mt-0.5">
-                        Proses ({prosesSnp?.score ?? '-'})
-                      </span>
-                      <span className="text-[10px] text-slate-500">Berbasis Rapor</span>
-                    </div>
-
-                    <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                      <span className="text-[10px] uppercase font-bold text-slate-500 block">
-                        Rata-Rata Sekolah
-                      </span>
-                      <span className="text-sm font-bold text-slate-800 block mt-0.5">
-                        {overallCalc.averageScore} / 100
-                      </span>
-                      <span className="text-[10px] text-slate-500">Sumber Rapor Aktif</span>
-                    </div>
-                  </div>
-
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    Data mutu {currentSchool.name} (NPSN: {currentSchool.npsn}) bersumber tunggal dari berkas Rapor Pendidikan yang diunggah. Gunakan tab Upload Rapor Terbaru untuk memperbarui sekolah dan capaian mutu secara otomatis.
-                  </p>
-                </div>
-
-                <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between flex-wrap gap-2">
-                  <button
-                    onClick={() => setActiveTab('upload-rapor')}
-                    className="text-xs font-bold text-emerald-700 hover:text-emerald-800 hover:underline"
-                  >
-                    Perbarui Sumber dari Upload Rapor Pendidikan &gt;
-                  </button>
-                  <button
-                    onClick={() => {
-                      setAnalysisSubView('rootcause');
-                      setActiveTab('analisis');
-                    }}
-                    className="text-xs font-bold text-blue-700 hover:text-blue-800 hover:underline"
-                  >
-                    Buka Analisis Mutu &amp; Akar Masalah &gt;
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* 8 SNP Standard Cards Component */}
-            <SnpStandardsTab
-              standards={snpStandards}
-              selectedYear={selectedYear}
-              onYearChange={setSelectedYear}
-            />
-          </div>
-        )}
-
-        {/* Tab 2: Rapor Pendidikan & SPM */}
-        {activeTab === 'rapor' && (
-          <RaporPendidikanTab
-            indicators={raporIndicators}
-            onOpenAiRecommendation={(code) =>
-              handleTriggerAiFromOtherTab(
-                `Berikan rekomendasi pembenahan mendalam untuk indikator Rapor Pendidikan ${code} ${currentSchool.name} beserta integrasi program kegiatan ARKAS.`
-              )
-            }
-          />
-        )}
-
-        {/* Tab 2.5: Upload Rapor Pendidikan Terbaru (Single Source) */}
+        {/* Step 1: Upload Rapor Pendidikan Terbaru */}
         {activeTab === 'upload-rapor' && (
           <UploadRaporPendidikanTab
             school={currentSchool}
@@ -505,7 +391,164 @@ export default function App() {
           />
         )}
 
-        {/* Tab 3: Analisis Mutu & AI Terpadu (Pilihan AI, SOAR, IRB, SWOT, Akar Masalah, Konsultasi AI) */}
+        {/* Step 2: Peta Mutu (8 SNP + Rapor Pendidikan & SPM) */}
+        {activeTab === 'peta-mutu' && (
+          <div className="space-y-6">
+            {/* Compact Sub-View Switcher */}
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p className="text-xs text-slate-500">
+                  {currentSchool.name} · NPSN {currentSchool.npsn}
+                </p>
+                <h2 className="text-base font-bold text-slate-900">
+                  Peta Mutu 8 Standar Nasional &amp; Rapor Pendidikan
+                </h2>
+              </div>
+
+              <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl w-fit">
+                <button
+                  type="button"
+                  onClick={() => setMutuSubView('snp')}
+                  className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap ${
+                    mutuSubView === 'snp'
+                      ? 'bg-slate-900 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Layers className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Peta 8 Standar (SNP)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMutuSubView('rapor')}
+                  className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap ${
+                    mutuSubView === 'rapor'
+                      ? 'bg-slate-900 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <FileText className="w-3.5 h-3.5 text-blue-400" />
+                  <span>Rapor Pendidikan &amp; SPM ({raporIndicators.length})</span>
+                </button>
+              </div>
+            </div>
+
+            {mutuSubView === 'snp' ? (
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                  {/* Left Column: Interactive Radar Chart */}
+                  <div className="lg:col-span-5">
+                    <RadarChart standards={snpStandards} />
+                  </div>
+
+                  {/* Right Column: Key SNP Summary Metrics */}
+                  <div className="lg:col-span-7 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <div>
+                          <h3 className="text-base font-bold text-slate-900">
+                            Ringkasan Capaian Standar Mutu Pendidikan
+                          </h3>
+                          <p className="text-xs text-slate-500">
+                            Evaluasi komprehensif berdasarkan 8 Standar Nasional Pendidikan (SNP)
+                          </p>
+                        </div>
+                        <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                          Tingkat Capaian: {overallCalc.category}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 my-4 tabular-nums">
+                        <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                          <span className="text-[10px] uppercase font-bold text-slate-500 block">
+                            Standar Tertinggi
+                          </span>
+                          <span className="text-sm font-bold text-emerald-700 block mt-0.5">
+                            {highestSnp?.code} ({highestSnp?.score})
+                          </span>
+                          <span className="text-[10px] text-slate-500">{highestSnp?.category}</span>
+                        </div>
+
+                        <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                          <span className="text-[10px] uppercase font-bold text-slate-500 block">
+                            Standar Terendah
+                          </span>
+                          <span className="text-sm font-bold text-amber-700 block mt-0.5">
+                            {lowestSnp?.code} ({lowestSnp?.score})
+                          </span>
+                          <span className="text-[10px] text-slate-500">Prioritas pembenahan</span>
+                        </div>
+
+                        <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                          <span className="text-[10px] uppercase font-bold text-slate-500 block">
+                            Kualitas Proses
+                          </span>
+                          <span className="text-sm font-bold text-blue-700 block mt-0.5">
+                            Proses ({prosesSnp?.score ?? '-'})
+                          </span>
+                          <span className="text-[10px] text-slate-500">Berbasis Rapor</span>
+                        </div>
+
+                        <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                          <span className="text-[10px] uppercase font-bold text-slate-500 block">
+                            Rata-Rata Sekolah
+                          </span>
+                          <span className="text-sm font-bold text-slate-800 block mt-0.5">
+                            {overallCalc.averageScore} / 100
+                          </span>
+                          <span className="text-[10px] text-slate-500">Sumber Rapor Aktif</span>
+                        </div>
+                      </div>
+
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        Data mutu {currentSchool.name} (NPSN: {currentSchool.npsn}) bersumber tunggal dari berkas Rapor Pendidikan yang diunggah. Lanjutkan ke menu Kurikulum Sekolah (KSP) atau Analisis Mutu &amp; AI untuk menyusun tindak lanjut kepala sekolah &amp; pengawas.
+                      </p>
+                    </div>
+
+                    <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('kurikulum')}
+                        className="text-xs font-bold text-indigo-700 hover:text-indigo-800 hover:underline"
+                      >
+                        Susun Kurikulum Sekolah (KSP) Berbasis Rapor &gt;
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAnalysisSubView('rootcause');
+                          setActiveTab('analisis');
+                        }}
+                        className="text-xs font-bold text-blue-700 hover:text-blue-800 hover:underline"
+                      >
+                        Buka Analisis Mutu &amp; Akar Masalah &gt;
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <SnpStandardsTab
+                  standards={snpStandards}
+                  selectedYear={selectedYear}
+                  onYearChange={setSelectedYear}
+                />
+              </div>
+            ) : (
+              <RaporPendidikanTab
+                indicators={raporIndicators}
+                onOpenKurikulum={() => setActiveTab('kurikulum')}
+                onOpenRktGenerator={() => handleOpenRktGenerator()}
+                onOpenAiRecommendation={(code) =>
+                  handleTriggerAiFromOtherTab(
+                    `Berikan rekomendasi pembenahan mendalam untuk indikator Rapor Pendidikan ${code} ${currentSchool.name} beserta integrasi Kurikulum (KSP) dan kegiatan ARKAS.`
+                  )
+                }
+              />
+            )}
+          </div>
+        )}
+
+        {/* Step 3: Analisis Mutu & AI Terpadu */}
         {activeTab === 'analisis' && (
           <UnifiedAnalysisTab
             school={currentSchool}
@@ -516,40 +559,101 @@ export default function App() {
             onChangeSubView={setAnalysisSubView}
             aiFocusPrompt={aiFocusPrompt}
             onLaunchAiThinking={handleTriggerAiFromOtherTab}
-            onSelectActionToArkas={() => setActiveTab('arkas')}
+            onSelectActionToArkas={() => {
+              setAnggaranSubView('arkas');
+              setActiveTab('anggaran');
+            }}
             onOpenRktGenerator={() => {
               setRktSubView('generator');
               setActiveTab('rkt');
             }}
-            onOpenOfficialRktOutput={() => setActiveTab('rkt-output')}
+            onOpenOfficialRktOutput={() => {
+              setRktSubView('output');
+              setActiveTab('rkt');
+            }}
           />
         )}
 
-        {/* Tab 4: Rekomendasi Program & ARKAS */}
-        {activeTab === 'arkas' && (
-          <ArkasTab
-            programs={arkasPrograms}
-            onToggleStatus={handleToggleArkasStatus}
-            onAddNewProgram={handleAddNewArkasProgram}
-            onOpenAiArkasGenerator={() =>
-              handleTriggerAiFromOtherTab(
-                `Generate usulan program kegiatan baru yang berbasis ARKAS untuk pembenahan Standar Sarana Prasarana dan Standar Proses ${currentSchool.name}.`
-              )
-            }
-          />
-        )}
-
-        {/* Tab 4.5: Penyesuaian Anggaran Sesuai Keuangan Sekolah */}
-        {activeTab === 'penyesuaian-anggaran' && (
-          <PenyesuaianAnggaranTab
+        {/* Step 4: Kurikulum Sekolah (KSP / KOSP) */}
+        {activeTab === 'kurikulum' && (
+          <KurikulumSekolahTab
             school={currentSchool}
-            programs={arkasPrograms}
-            onUpdateProgramBudget={handleUpdateProgramBudget}
-            onSyncToArkasPlan={() => setActiveTab('arkas')}
+            standards={snpStandards}
+            raporIndicators={raporIndicators}
+            rktItems={rktItems}
+            onAddKurikulumItemToRkt={handleAddKurikulumItemToRkt}
+            onOpenRktTab={() => {
+              setRktSubView('generator');
+              setActiveTab('rkt');
+            }}
+            onLaunchAiThinking={handleTriggerAiFromOtherTab}
           />
         )}
 
-        {/* Tab 5: Pembuatan RKT & Verifikasi Pengawas */}
+        {/* Step 5: Program ARKAS 4.3.2 & Penyesuaian Anggaran BOSP */}
+        {activeTab === 'anggaran' && (
+          <div className="space-y-6">
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p className="text-xs text-slate-500">
+                  {currentSchool.name} · {currentSchool.studentsCount} Siswa · {arkasPrograms.length} Usulan Program
+                </p>
+                <h2 className="text-base font-bold text-slate-900">
+                  Perencanaan Program ARKAS 4.3.2 &amp; Penyesuaian Anggaran Sekolah
+                </h2>
+              </div>
+
+              <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl w-fit">
+                <button
+                  type="button"
+                  onClick={() => setAnggaranSubView('arkas')}
+                  className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap ${
+                    anggaranSubView === 'arkas'
+                      ? 'bg-slate-900 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Coins className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Rekomendasi ARKAS 4.3.2</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAnggaranSubView('penyesuaian')}
+                  className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap ${
+                    anggaranSubView === 'penyesuaian'
+                      ? 'bg-slate-900 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Wallet className="w-3.5 h-3.5 text-teal-400" />
+                  <span>Penyesuaian Anggaran BOSP</span>
+                </button>
+              </div>
+            </div>
+
+            {anggaranSubView === 'arkas' ? (
+              <ArkasTab
+                programs={arkasPrograms}
+                onToggleStatus={handleToggleArkasStatus}
+                onAddNewProgram={handleAddNewArkasProgram}
+                onOpenAiArkasGenerator={() =>
+                  handleTriggerAiFromOtherTab(
+                    `Generate usulan program kegiatan baru yang berbasis ARKAS 4.3.2 untuk pembenahan Standar Sarana Prasarana dan Standar Proses ${currentSchool.name}.`
+                  )
+                }
+              />
+            ) : (
+              <PenyesuaianAnggaranTab
+                school={currentSchool}
+                programs={arkasPrograms}
+                onUpdateProgramBudget={handleUpdateProgramBudget}
+                onSyncToArkasPlan={() => setAnggaranSubView('arkas')}
+              />
+            )}
+          </div>
+        )}
+
+        {/* Step 6: Pembuatan RKT, Format 9 Kolom & Verifikasi Pengawas */}
         {activeTab === 'rkt' && (
           <RktUploadTab
             documents={rktDocuments}
@@ -557,23 +661,12 @@ export default function App() {
             indicators={raporIndicators}
             rktItems={rktItems}
             onRktItemsChange={setRktItems}
-            onOpenOfficialOutput={() => setActiveTab('rkt-output')}
+            onOpenOfficialOutput={() => setRktSubView('output')}
             onUploadNewDocument={handleUploadRkt}
             onUpdateValidationStatus={handleUpdateRktValidation}
             onTriggerAiRefinement={handleTriggerAiFromOtherTab}
             activeSubView={rktSubView}
             onChangeSubView={setRktSubView}
-          />
-        )}
-
-        {/* Tab 5.5: Hasil Output RKT Resmi (Format 9 Kolom Download Excel) */}
-        {activeTab === 'rkt-output' && (
-          <RktOfficialOutputTab
-            school={currentSchool}
-            indicators={raporIndicators}
-            rktItems={rktItems}
-            onAddInspirationItem={(newItem) => setRktItems((prev) => [...prev, newItem])}
-            academicYear="2026/2027"
           />
         )}
       </main>

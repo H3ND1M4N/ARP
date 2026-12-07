@@ -40,7 +40,10 @@ test('savePersistedAppState and loadPersistedAppState preserve uploaded Rapor sc
     rktDocuments: DEFAULT_RKT_DOCUMENTS,
     rktItems: generateRktFromRapor(DEFAULT_RAPOR_INDICATORS, DEFAULT_SCHOOL, '2026/2027').items,
     selectedYear: '2026' as const,
-    activeTab: 'snp' as const,
+    activeTab: 'peta-mutu' as const,
+    mutuSubView: 'snp' as const,
+    analysisSubView: 'ai-choice' as const,
+    anggaranSubView: 'arkas' as const,
     rktSubView: 'generator' as const,
   };
 
@@ -72,7 +75,7 @@ test('savePersistedAppState and loadPersistedAppState preserve uploaded Rapor sc
   assert.equal(restored.activeTab, 'upload-rapor');
 });
 
-test('loadPersistedAppState falls back safely on corrupted JSON', () => {
+test('loadPersistedAppState falls back safely on corrupted JSON and migrates legacy tab names', () => {
   const storage = createMemoryStorage();
   storage.setItem('arp_persisted_rapor_state_v1', '{invalid-json');
   const defaults = {
@@ -83,7 +86,10 @@ test('loadPersistedAppState falls back safely on corrupted JSON', () => {
     rktDocuments: DEFAULT_RKT_DOCUMENTS,
     rktItems: generateRktFromRapor(DEFAULT_RAPOR_INDICATORS, DEFAULT_SCHOOL, '2026/2027').items,
     selectedYear: '2026' as const,
-    activeTab: 'snp' as const,
+    activeTab: 'peta-mutu' as const,
+    mutuSubView: 'snp' as const,
+    analysisSubView: 'ai-choice' as const,
+    anggaranSubView: 'arkas' as const,
     rktSubView: 'generator' as const,
   };
 
@@ -96,9 +102,36 @@ test('loadPersistedAppState falls back safely on corrupted JSON', () => {
     'arp_persisted_rapor_state_v1',
     JSON.stringify({ ...defaults, activeTab: 'soar' })
   );
-  const migrated = loadPersistedAppState(defaults, storage);
-  assert.equal(migrated.activeTab, 'analisis');
-  assert.equal(migrated.analysisSubView, 'matrices');
+  const migratedSoar = loadPersistedAppState(defaults, storage);
+  assert.equal(migratedSoar.activeTab, 'analisis');
+  assert.equal(migratedSoar.analysisSubView, 'matrices');
+
+  // Legacy 'rapor' -> 'peta-mutu' + 'rapor'
+  storage.setItem(
+    'arp_persisted_rapor_state_v1',
+    JSON.stringify({ ...defaults, activeTab: 'rapor' })
+  );
+  const migratedRapor = loadPersistedAppState(defaults, storage);
+  assert.equal(migratedRapor.activeTab, 'peta-mutu');
+  assert.equal(migratedRapor.mutuSubView, 'rapor');
+
+  // Legacy 'penyesuaian-anggaran' -> 'anggaran' + 'penyesuaian'
+  storage.setItem(
+    'arp_persisted_rapor_state_v1',
+    JSON.stringify({ ...defaults, activeTab: 'penyesuaian-anggaran' })
+  );
+  const migratedBudget = loadPersistedAppState(defaults, storage);
+  assert.equal(migratedBudget.activeTab, 'anggaran');
+  assert.equal(migratedBudget.anggaranSubView, 'penyesuaian');
+
+  // Legacy 'rkt-output' -> 'rkt' + 'output'
+  storage.setItem(
+    'arp_persisted_rapor_state_v1',
+    JSON.stringify({ ...defaults, activeTab: 'rkt-output' })
+  );
+  const migratedRktOut = loadPersistedAppState(defaults, storage);
+  assert.equal(migratedRktOut.activeTab, 'rkt');
+  assert.equal(migratedRktOut.rktSubView, 'output');
 });
 
 test('savePersistedRaporUploadState and loadPersistedRaporUploadState preserve upload history and pending preview across reloads', () => {
