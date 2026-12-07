@@ -23,6 +23,7 @@ export interface PersistedAppState {
     | 'rapor'
     | 'upload-rapor'
     | 'rootcause'
+    | 'soar'
     | 'arkas'
     | 'penyesuaian-anggaran'
     | 'rkt'
@@ -143,6 +144,7 @@ export function loadPersistedAppState(
       'rapor',
       'upload-rapor',
       'rootcause',
+      'soar',
       'arkas',
       'penyesuaian-anggaran',
       'rkt',

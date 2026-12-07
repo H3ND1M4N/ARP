@@ -9,6 +9,7 @@ import {
   Building2,
   FileSpreadsheet,
   Wallet,
+  Compass,
 } from 'lucide-react';
 import {
   DEFAULT_SCHOOL,
@@ -39,6 +40,7 @@ import { SnpStandardsTab } from './components/SnpStandardsTab';
 import { RaporPendidikanTab } from './components/RaporPendidikanTab';
 import { UploadRaporPendidikanTab } from './components/UploadRaporPendidikanTab';
 import { RootCauseTab } from './components/RootCauseTab';
+import { SoarAnalysisTab } from './components/SoarAnalysisTab';
 import { ArkasTab } from './components/ArkasTab';
 import { PenyesuaianAnggaranTab } from './components/PenyesuaianAnggaranTab';
 import { RktUploadTab } from './components/RktUploadTab';
@@ -52,6 +54,7 @@ export type ActiveTab =
   | 'rapor'
   | 'upload-rapor'
   | 'rootcause'
+  | 'soar'
   | 'arkas'
   | 'penyesuaian-anggaran'
   | 'rkt'
@@ -329,6 +332,18 @@ export default function App() {
           </button>
 
           <button
+            onClick={() => setActiveTab('soar')}
+            className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition ${
+              activeTab === 'soar'
+                ? 'bg-slate-900 text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
+          >
+            <Compass className="w-4 h-4 text-sky-500" />
+            <span>Analisis SOAR</span>
+          </button>
+
+          <button
             onClick={() => setActiveTab('arkas')}
             className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition ${
               activeTab === 'arkas'
@@ -519,6 +534,22 @@ export default function App() {
                 `Lakukan analisis berpikir tingkat tinggi (High Thinking) mengenai ${focus} ${currentSchool.name} dan rekomendasikan langkah taktis RKT serta ARKAS.`
               )
             }
+          />
+        )}
+
+        {/* Tab 3.5: Analisis SOAR (Strengths, Opportunities, Aspirations, Results) */}
+        {activeTab === 'soar' && (
+          <SoarAnalysisTab
+            school={currentSchool}
+            standards={snpStandards}
+            raporIndicators={raporIndicators}
+            rktItems={rktItems}
+            onOpenRktGenerator={() => {
+              setRktSubView('generator');
+              setActiveTab('rkt');
+            }}
+            onOpenOfficialRktOutput={() => setActiveTab('rkt-output')}
+            onLaunchAiThinking={handleTriggerAiFromOtherTab}
           />
         )}
 
