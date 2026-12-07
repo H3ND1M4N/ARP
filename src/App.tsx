@@ -340,7 +340,7 @@ export default function App() {
             }`}
           >
             <Compass className="w-4 h-4 text-sky-500" />
-            <span>Analisis SOAR</span>
+            <span>Analisis SOAR · IRB · SWOT</span>
           </button>
 
           <button

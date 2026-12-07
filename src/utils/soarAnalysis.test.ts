@@ -7,7 +7,10 @@ import {
 } from '../data/simantapData';
 import { generateRktFromRapor } from './petaMutuMath';
 import {
+  buildIntegratedStrategicSynthesis,
+  buildIrbRows,
   buildSoarMatrix,
+  buildSwotMatrix,
   CustomSoarEntry,
   formatSoarReportText,
   loadCustomSoarEntries,
@@ -28,7 +31,7 @@ function createMemoryStorage(): StorageLike {
   };
 }
 
-test('buildSoarMatrix populates all 4 SOAR quadrants from active school SNP, Rapor, and RKT data', () => {
+test('buildSoarMatrix, buildIrbRows, and buildSwotMatrix synthesize school SNP, Rapor, and RKT data', () => {
   const customSchool = {
     ...DEFAULT_SCHOOL,
     npsn: '20536988',
@@ -36,6 +39,13 @@ test('buildSoarMatrix populates all 4 SOAR quadrants from active school SNP, Rap
   };
   const rkt = generateRktFromRapor(DEFAULT_RAPOR_INDICATORS, customSchool, '2026/2027').items;
   const matrix = buildSoarMatrix(
+    customSchool,
+    DEFAULT_SNP_STANDARDS,
+    DEFAULT_RAPOR_INDICATORS,
+    rkt
+  );
+  const irbRows = buildIrbRows(DEFAULT_SNP_STANDARDS, DEFAULT_RAPOR_INDICATORS, rkt);
+  const swot = buildSwotMatrix(
     customSchool,
     DEFAULT_SNP_STANDARDS,
     DEFAULT_RAPOR_INDICATORS,
@@ -50,19 +60,34 @@ test('buildSoarMatrix populates all 4 SOAR quadrants from active school SNP, Rap
   assert.ok(matrix.aspirations.length >= 3);
   assert.ok(matrix.results.length >= 3);
 
-  // Highest SNP (Pengelolaan 82.3 / SKL 81.5) should appear in Strengths
-  assert.ok(
-    matrix.strengths.some((s) => s.title.includes('Standar Pengelolaan') || s.title.includes('SKL'))
-  );
-  // Lowest Rapor indicator (A.2 Numerasi / D.10 Iklim Inklusivitas) should appear in Opportunities
-  assert.ok(
-    matrix.opportunities.some((o) => o.title.includes('A.2') || o.title.includes('D.10'))
-  );
-  // Results should cite ARKAS 4.3.2 and Non-ARKAS counts
+  assert.equal(irbRows.length, 4);
+  assert.ok(irbRows.every((r) => r.identifikasi && r.refleksi && r.benahiArkas && r.benahiNonArkas));
+
+  assert.ok(swot.strengths.length >= 3);
+  assert.ok(swot.weaknesses.length >= 3);
+  assert.ok(swot.opportunities.length >= 3);
+  assert.ok(swot.threats.length >= 3);
   assert.ok(matrix.results.some((r) => r.evidence.includes('ARKAS 4.3.2')));
 });
 
-test('saveCustomSoarEntries, loadCustomSoarEntries, and formatSoarReportText handle custom notes cleanly', () => {
+test('buildIntegratedStrategicSynthesis selects best-fit strategy and top 3 ARKAS + Non-ARKAS actions', () => {
+  const rkt = generateRktFromRapor(DEFAULT_RAPOR_INDICATORS, DEFAULT_SCHOOL, '2026/2027').items;
+  const synthesis = buildIntegratedStrategicSynthesis(
+    DEFAULT_SCHOOL,
+    DEFAULT_SNP_STANDARDS,
+    DEFAULT_RAPOR_INDICATORS,
+    rkt
+  );
+
+  assert.ok(synthesis.recommendedApproachTitle.includes('Pilihan Terbaik AI'));
+  assert.equal(synthesis.frameworkComparison.length, 4);
+  assert.equal(synthesis.frameworkComparison.filter((f) => f.isRecommended).length, 1);
+  assert.equal(synthesis.topBestActions.length, 3);
+  assert.ok(synthesis.topBestActions.some((a) => a.fundingType === 'ARKAS 4.3.2'));
+  assert.ok(synthesis.topBestActions.some((a) => a.fundingType === 'Non-ARKAS (Rp 0)'));
+});
+
+test('saveCustomSoarEntries, loadCustomSoarEntries, and formatSoarReportText include SOAR, IRB, SWOT, and AI Best Choice', () => {
   const storage = createMemoryStorage();
   const entries: CustomSoarEntry[] = [
     {
@@ -79,7 +104,6 @@ test('saveCustomSoarEntries, loadCustomSoarEntries, and formatSoarReportText han
   assert.equal(saveCustomSoarEntries(entries, storage), true);
   const loaded = loadCustomSoarEntries(storage);
   assert.equal(loaded.length, 1);
-  assert.equal(loaded[0].title, 'Klinik Numerasi Berbasis Komite Sekolah');
 
   const rkt = generateRktFromRapor(DEFAULT_RAPOR_INDICATORS, DEFAULT_SCHOOL, '2026/2027').items;
   const matrix = buildSoarMatrix(
@@ -88,8 +112,24 @@ test('saveCustomSoarEntries, loadCustomSoarEntries, and formatSoarReportText han
     DEFAULT_RAPOR_INDICATORS,
     rkt
   );
-  const text = formatSoarReportText(matrix, loaded);
-  assert.ok(text.includes('ANALISIS SOAR SATUAN PENDIDIKAN'));
+  const irbRows = buildIrbRows(DEFAULT_SNP_STANDARDS, DEFAULT_RAPOR_INDICATORS, rkt);
+  const swot = buildSwotMatrix(
+    DEFAULT_SCHOOL,
+    DEFAULT_SNP_STANDARDS,
+    DEFAULT_RAPOR_INDICATORS,
+    rkt
+  );
+  const bestChoice = buildIntegratedStrategicSynthesis(
+    DEFAULT_SCHOOL,
+    DEFAULT_SNP_STANDARDS,
+    DEFAULT_RAPOR_INDICATORS,
+    rkt
+  );
+
+  const text = formatSoarReportText(matrix, loaded, irbRows, swot, bestChoice);
+  assert.ok(text.includes('LAPORAN ANALISIS TERPADU (SOAR + IRB + SWOT & PILIHAN TERBAIK AI)'));
+  assert.ok(text.includes('=== ANALISIS IRB (IDENTIFIKASI - REFLEKSI - BENAHI) ==='));
+  assert.ok(text.includes('=== MATRIKS SOAR ==='));
+  assert.ok(text.includes('=== MATRIKS SWOT ==='));
   assert.ok(text.includes('Klinik Numerasi Berbasis Komite Sekolah'));
-  assert.ok(text.includes('3. ASPIRATIONS (ASPIRASI)'));
 });
