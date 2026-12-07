@@ -47,6 +47,7 @@ interface SoarAnalysisTabProps {
   onOpenRktGenerator: () => void;
   onOpenOfficialRktOutput: () => void;
   onLaunchAiThinking: (promptText: string) => void;
+  embeddedView?: 'ai-choice' | 'matrices';
 }
 
 type IntegratedViewFilter = 'all' | 'ai-choice' | 'irb' | 'soar' | 'swot';
@@ -149,6 +150,7 @@ export const SoarAnalysisTab: React.FC<SoarAnalysisTabProps> = ({
   onOpenRktGenerator,
   onOpenOfficialRktOutput,
   onLaunchAiThinking,
+  embeddedView,
 }) => {
   const [viewFilter, setViewFilter] = useState<IntegratedViewFilter>('all');
   const [soarDimFilter, setSoarDimFilter] = useState<'all' | SoarDimension>('all');
@@ -364,14 +366,67 @@ export const SoarAnalysisTab: React.FC<SoarAnalysisTabProps> = ({
     return sum + (!isNonCost ? Number(item.estimatedBudget || 0) : 0);
   }, 0);
 
-  const showAiChoice = viewFilter === 'all' || viewFilter === 'ai-choice';
-  const showIrb = viewFilter === 'all' || viewFilter === 'irb';
-  const showSoar = viewFilter === 'all' || viewFilter === 'soar';
-  const showSwot = viewFilter === 'all' || viewFilter === 'swot';
+  const showAiChoice =
+    embeddedView === 'ai-choice' || (!embeddedView && (viewFilter === 'all' || viewFilter === 'ai-choice'));
+  const showIrb =
+    embeddedView === 'matrices' || (!embeddedView && (viewFilter === 'all' || viewFilter === 'irb'));
+  const showSoar =
+    embeddedView === 'matrices' || (!embeddedView && (viewFilter === 'all' || viewFilter === 'soar'));
+  const showSwot =
+    embeddedView === 'matrices' || (!embeddedView && (viewFilter === 'all' || viewFilter === 'swot'));
 
   return (
     <div className="space-y-6">
-      {/* Header Summary Card */}
+      {/* Compact toolbar when embedded in UnifiedAnalysisTab matrices view */}
+      {embeddedView === 'matrices' && (
+        <div className="bg-white rounded-2xl border border-slate-200 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 tabular-nums">
+            <span>
+              Rata-Rata 8 SNP: <strong className="text-slate-900">{matrix.overallSnpAverage.toFixed(1)} / 100</strong>
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              Fokus IRB: <strong className="text-slate-900">{irbRows.length} Indikator</strong>
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              Estimasi RKT: <strong className="text-slate-900">Rp {totalArkasBudget.toLocaleString('id-ID')}</strong>
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsAddOpen((prev) => !prev)}
+              className="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Tambah Poin SOAR</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleCopyIntegratedReport}
+              className="px-3.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap shrink-0"
+            >
+              {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copied ? 'Tersalin' : 'Salin Laporan'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleDownloadTxt}
+              className="px-3.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap shrink-0"
+            >
+              <FileDown className="w-3.5 h-3.5" />
+              <span>Unduh (.txt)</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Standalone Header Summary Card (when not embedded) */}
+      {!embeddedView && (
       <section className="bg-white rounded-2xl border border-slate-200 p-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="max-w-3xl">
@@ -565,6 +620,7 @@ export const SoarAnalysisTab: React.FC<SoarAnalysisTabProps> = ({
           </div>
         </div>
       </section>
+      )}
 
       {/* Optional Add Custom SOAR Entry Form */}
       {isAddOpen && (

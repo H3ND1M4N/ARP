@@ -22,13 +22,12 @@ export interface PersistedAppState {
     | 'snp'
     | 'rapor'
     | 'upload-rapor'
-    | 'rootcause'
-    | 'soar'
+    | 'analisis'
     | 'arkas'
     | 'penyesuaian-anggaran'
     | 'rkt'
-    | 'rkt-output'
-    | 'ai-thinking';
+    | 'rkt-output';
+  analysisSubView?: 'ai-choice' | 'matrices' | 'rootcause' | 'ai-thinking';
   rktSubView: 'generator' | 'output' | 'upload';
   updatedAt: string;
 }
@@ -143,18 +142,37 @@ export function loadPersistedAppState(
       'snp',
       'rapor',
       'upload-rapor',
-      'rootcause',
-      'soar',
+      'analisis',
       'arkas',
       'penyesuaian-anggaran',
       'rkt',
       'rkt-output',
-      'ai-thinking',
     ]);
-    const validTab =
-      typeof parsed.activeTab === 'string' && allowedTabs.has(parsed.activeTab)
-        ? (parsed.activeTab as PersistedAppState['activeTab'])
-        : defaults.activeTab;
+
+    let validTab: PersistedAppState['activeTab'] = defaults.activeTab;
+    let migratedSubView: PersistedAppState['analysisSubView'] =
+      parsed.analysisSubView === 'ai-choice' ||
+      parsed.analysisSubView === 'matrices' ||
+      parsed.analysisSubView === 'rootcause' ||
+      parsed.analysisSubView === 'ai-thinking'
+        ? parsed.analysisSubView
+        : defaults.analysisSubView || 'ai-choice';
+
+    const rawTab = typeof parsed.activeTab === 'string' ? (parsed.activeTab as string) : undefined;
+    if (rawTab) {
+      if (allowedTabs.has(rawTab)) {
+        validTab = rawTab as PersistedAppState['activeTab'];
+      } else if (rawTab === 'rootcause') {
+        validTab = 'analisis';
+        migratedSubView = 'rootcause';
+      } else if (rawTab === 'soar') {
+        validTab = 'analisis';
+        migratedSubView = 'matrices';
+      } else if (rawTab === 'ai-thinking') {
+        validTab = 'analisis';
+        migratedSubView = 'ai-thinking';
+      }
+    }
 
     return {
       currentSchool: validSchool,
@@ -165,6 +183,7 @@ export function loadPersistedAppState(
       rktItems: validRktItems,
       selectedYear: validYear,
       activeTab: validTab,
+      analysisSubView: migratedSubView,
       rktSubView: validSubView,
       updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : new Date().toISOString(),
     };

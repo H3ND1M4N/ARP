@@ -90,6 +90,15 @@ test('loadPersistedAppState falls back safely on corrupted JSON', () => {
   const restored = loadPersistedAppState(defaults, storage);
   assert.equal(restored.currentSchool.npsn, DEFAULT_SCHOOL.npsn);
   assert.equal(restored.raporIndicators.length, DEFAULT_RAPOR_INDICATORS.length);
+
+  // Legacy 'soar' tab migrates cleanly to unified 'analisis' tab
+  storage.setItem(
+    'arp_persisted_rapor_state_v1',
+    JSON.stringify({ ...defaults, activeTab: 'soar' })
+  );
+  const migrated = loadPersistedAppState(defaults, storage);
+  assert.equal(migrated.activeTab, 'analisis');
+  assert.equal(migrated.analysisSubView, 'matrices');
 });
 
 test('savePersistedRaporUploadState and loadPersistedRaporUploadState preserve upload history and pending preview across reloads', () => {

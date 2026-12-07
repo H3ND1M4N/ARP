@@ -2,10 +2,8 @@ import React, { useEffect, useState } from 'react';
 import {
   Layers,
   FileText,
-  GitMerge,
   Coins,
   UploadCloud,
-  Sparkles,
   Building2,
   FileSpreadsheet,
   Wallet,
@@ -39,13 +37,11 @@ import { RadarChart } from './components/RadarChart';
 import { SnpStandardsTab } from './components/SnpStandardsTab';
 import { RaporPendidikanTab } from './components/RaporPendidikanTab';
 import { UploadRaporPendidikanTab } from './components/UploadRaporPendidikanTab';
-import { RootCauseTab } from './components/RootCauseTab';
-import { SoarAnalysisTab } from './components/SoarAnalysisTab';
+import { UnifiedAnalysisTab, AnalysisSubView } from './components/UnifiedAnalysisTab';
 import { ArkasTab } from './components/ArkasTab';
 import { PenyesuaianAnggaranTab } from './components/PenyesuaianAnggaranTab';
 import { RktUploadTab } from './components/RktUploadTab';
 import { RktOfficialOutputTab } from './components/RktOfficialOutputTab';
-import { AiThinkingAssistantTab } from './components/AiThinkingAssistantTab';
 import { PrintReportModal } from './components/PrintReportModal';
 import { SingleDoorLogin, ArpSession } from './components/SingleDoorLogin';
 
@@ -53,13 +49,11 @@ export type ActiveTab =
   | 'snp'
   | 'rapor'
   | 'upload-rapor'
-  | 'rootcause'
-  | 'soar'
+  | 'analisis'
   | 'arkas'
   | 'penyesuaian-anggaran'
   | 'rkt'
-  | 'rkt-output'
-  | 'ai-thinking';
+  | 'rkt-output';
 
 const AUTH_STORAGE_KEY = 'arp_single_door_user';
 
@@ -94,6 +88,7 @@ export default function App() {
       rktItems: generateRktFromRapor(DEFAULT_RAPOR_INDICATORS, DEFAULT_SCHOOL, '2026/2027').items,
       selectedYear: '2026',
       activeTab: 'snp',
+      analysisSubView: 'ai-choice',
       rktSubView: 'generator',
     })
   );
@@ -109,6 +104,9 @@ export default function App() {
   const [rktDocuments, setRktDocuments] = useState<RktDocument[]>(initialPersisted.rktDocuments);
 
   const [activeTab, setActiveTab] = useState<ActiveTab>(initialPersisted.activeTab);
+  const [analysisSubView, setAnalysisSubView] = useState<AnalysisSubView>(
+    initialPersisted.analysisSubView || 'ai-choice'
+  );
   const [selectedYear, setSelectedYear] = useState<'2026' | '2025' | '2024'>(
     initialPersisted.selectedYear
   );
@@ -127,6 +125,7 @@ export default function App() {
       rktItems,
       selectedYear,
       activeTab,
+      analysisSubView,
       rktSubView,
     });
   }, [
@@ -138,6 +137,7 @@ export default function App() {
     rktItems,
     selectedYear,
     activeTab,
+    analysisSubView,
     rktSubView,
   ]);
 
@@ -250,7 +250,8 @@ export default function App() {
 
   const handleTriggerAiFromOtherTab = (promptText: string) => {
     setAiFocusPrompt(promptText);
-    setActiveTab('ai-thinking');
+    setAnalysisSubView('ai-thinking');
+    setActiveTab('analisis');
   };
 
   const handleUpdateProgramBudget = (id: string, newBudget: number) => {
@@ -320,27 +321,15 @@ export default function App() {
           </button>
 
           <button
-            onClick={() => setActiveTab('rootcause')}
+            onClick={() => setActiveTab('analisis')}
             className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition ${
-              activeTab === 'rootcause'
+              activeTab === 'analisis'
                 ? 'bg-slate-900 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
-            <GitMerge className="w-4 h-4 text-orange-400" />
-            <span>Analisis Akar Masalah (PBD)</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('soar')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition ${
-              activeTab === 'soar'
-                ? 'bg-slate-900 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            }`}
-          >
-            <Compass className="w-4 h-4 text-sky-500" />
-            <span>Analisis SOAR · IRB · SWOT</span>
+            <Compass className="w-4 h-4 text-amber-500" />
+            <span>Analisis Mutu &amp; AI</span>
           </button>
 
           <button
@@ -389,18 +378,6 @@ export default function App() {
           >
             <FileSpreadsheet className="w-4 h-4 text-emerald-500" />
             <span>Hasil Output RKT</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('ai-thinking')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition ml-auto ${
-              activeTab === 'ai-thinking'
-                ? 'bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow-md shadow-amber-600/20'
-                : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200'
-            }`}
-          >
-            <Sparkles className="w-4 h-4 text-amber-500 animate-spin" />
-            <span>Asisten AI Thinking</span>
           </button>
         </div>
 
@@ -485,10 +462,13 @@ export default function App() {
                     Perbarui Sumber dari Upload Rapor Pendidikan &gt;
                   </button>
                   <button
-                    onClick={() => setActiveTab('rootcause')}
+                    onClick={() => {
+                      setAnalysisSubView('rootcause');
+                      setActiveTab('analisis');
+                    }}
                     className="text-xs font-bold text-blue-700 hover:text-blue-800 hover:underline"
                   >
-                    Buka Analisis Akar Masalah &gt;
+                    Buka Analisis Mutu &amp; Akar Masalah &gt;
                   </button>
                 </div>
               </div>
@@ -525,31 +505,23 @@ export default function App() {
           />
         )}
 
-        {/* Tab 3: Analisis Akar Masalah (PBD) */}
-        {activeTab === 'rootcause' && (
-          <RootCauseTab
-            onSelectActionToArkas={() => setActiveTab('arkas')}
-            onLaunchAiThinking={(focus) =>
-              handleTriggerAiFromOtherTab(
-                `Lakukan analisis berpikir tingkat tinggi (High Thinking) mengenai ${focus} ${currentSchool.name} dan rekomendasikan langkah taktis RKT serta ARKAS.`
-              )
-            }
-          />
-        )}
-
-        {/* Tab 3.5: Analisis SOAR (Strengths, Opportunities, Aspirations, Results) */}
-        {activeTab === 'soar' && (
-          <SoarAnalysisTab
+        {/* Tab 3: Analisis Mutu & AI Terpadu (Pilihan AI, SOAR, IRB, SWOT, Akar Masalah, Konsultasi AI) */}
+        {activeTab === 'analisis' && (
+          <UnifiedAnalysisTab
             school={currentSchool}
             standards={snpStandards}
             raporIndicators={raporIndicators}
             rktItems={rktItems}
+            subView={analysisSubView}
+            onChangeSubView={setAnalysisSubView}
+            aiFocusPrompt={aiFocusPrompt}
+            onLaunchAiThinking={handleTriggerAiFromOtherTab}
+            onSelectActionToArkas={() => setActiveTab('arkas')}
             onOpenRktGenerator={() => {
               setRktSubView('generator');
               setActiveTab('rkt');
             }}
             onOpenOfficialRktOutput={() => setActiveTab('rkt-output')}
-            onLaunchAiThinking={handleTriggerAiFromOtherTab}
           />
         )}
 
@@ -602,16 +574,6 @@ export default function App() {
             rktItems={rktItems}
             onAddInspirationItem={(newItem) => setRktItems((prev) => [...prev, newItem])}
             academicYear="2026/2027"
-          />
-        )}
-
-        {/* Tab 6: Asisten AI Thinking */}
-        {activeTab === 'ai-thinking' && (
-          <AiThinkingAssistantTab
-            school={currentSchool}
-            standards={snpStandards}
-            raporIndicators={raporIndicators}
-            initialQuery={aiFocusPrompt}
           />
         )}
       </main>
