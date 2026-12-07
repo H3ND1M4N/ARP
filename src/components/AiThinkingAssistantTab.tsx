@@ -30,7 +30,7 @@ export const AiThinkingAssistantTab: React.FC<AiThinkingAssistantTabProps> = ({
 }) => {
   const [query, setQuery] = useState(
     initialQuery ||
-      `Analisis mendalam akar masalah capaian numerasi dan sarpras ${school.name} dengan pendekatan Kurikulum Merdeka Deep Learning (Update 2026) serta rekomendasi RKT ARKAS 4.3.2 & Non-ARKAS`
+      `Analisis akar masalah capaian numerasi & sarpras ${school.name}, lalu berikan inspirasi bentuk kegiatan (seperti budaya sekolah aman dan nyaman, belajar kontekstual, dan Kombel) untuk RKT ARKAS 4.3.2 & Non-ARKAS`
   );
   const [isGenerating, setIsGenerating] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<string | null>(null);
@@ -43,19 +43,19 @@ export const AiThinkingAssistantTab: React.FC<AiThinkingAssistantTabProps> = ({
   // Preset query prompts
   const presets = [
     {
-      label: 'Deep Learning 2026: Numerasi & Sarpras',
+      label: 'Inspirasi Budaya Sekolah Aman & Nyaman',
       prompt:
-        `Lakukan diagnosis akar masalah mengapa Standar Sarpras dan Numerasi ${school.name} perlu penguatan melalui pembelajaran Berkesadaran–Bermakna–Menggembirakan (Deep Learning Update 2026), lalu petakan program benahi RKT ARKAS 4.3.2.`,
+        `Berikan inspirasi bentuk kegiatan nyata dengan pendekatan Kurikulum Merdeka Deep Learning (seperti budaya sekolah aman dan nyaman, program anti-perundungan, pojok baca ramah anak, dan Sahabat Inklusi) untuk ${school.name} yang dapat masuk RKT Non-ARKAS Rp 0 maupun ARKAS 4.3.2.`,
     },
     {
-      label: 'Kombel Deep Learning Non-Biaya',
+      label: 'Inspirasi Kegiatan Numerasi Kontekstual',
       prompt:
-        `Susun program kerja Komunitas Belajar (Kombel) Guru ${school.name} berbasis siklus Memahami–Mengaplikasi–Merefleksi dan Ruang GTK tanpa biaya (Non-ARKAS Rp 0).`,
+        `Susun diagnosis akar masalah Numerasi & Sarpras ${school.name}, serta berikan contoh bentuk kegiatan pembelajaran kontekstual & Kombel Guru tanpa membebani biaya BOS (Non-ARKAS Rp 0) dan opsi ARKAS 4.3.2.`,
     },
     {
-      label: '8 Dimensi Profil Lulusan & 8 SNP',
+      label: 'Program RKT 1 Tahun & 8 SNP',
       prompt:
-        `Buatkan draf laporan telaah strategi penguatan 8 Dimensi Profil Lulusan Kurikulum Merdeka Update 2026 terhadap pemenuhan 8 SNP untuk ${school.name}.`,
+        `Buatkan rangkuman strategi pemenuhan 8 SNP untuk ${school.name} lengkap dengan inspirasi kegiatan harian siswa/guru dan pemetaan kode rekening ARKAS 4.3.2.`,
     },
   ];
 

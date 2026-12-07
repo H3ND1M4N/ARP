@@ -287,9 +287,9 @@ export const SoarAnalysisTab: React.FC<SoarAnalysisTabProps> = ({
     setIsAiRunning(true);
 
     const promptText =
-      `Bandingkan hasil analisis SOAR, IRB (Identifikasi-Refleksi-Benahi), dan SWOT dengan pendekatan Kurikulum Merdeka Pembelajaran Mendalam (Deep Learning) Update 2026 untuk ${school.name} (NPSN ${school.npsn}). ` +
-      `Pilihkan strategi mana yang PALING BAIK dan PALING SESUAI dengan kondisi nyata sekolah ini (rata-rata SNP ${matrix.overallSnpAverage.toFixed(1)}), ` +
-      `serta petakan prinsip Berkesadaran, Bermakna, Menggembirakan dan urutan prioritas aksi RKT berbasis ARKAS 4.3.2 dan Non-ARKAS (Rp 0).`;
+      `Bandingkan hasil analisis SOAR, IRB (Identifikasi-Refleksi-Benahi), dan SWOT untuk ${school.name} (NPSN ${school.npsn}). ` +
+      `Pilihkan strategi analisis yang PALING BAIK dan PALING SESUAI dengan kondisi nyata sekolah ini (rata-rata SNP ${matrix.overallSnpAverage.toFixed(1)}), ` +
+      `lalu berikan inspirasi ragam bentuk kegiatan menggunakan pendekatan Kurikulum Merdeka Deep Learning (seperti budaya sekolah aman dan nyaman, proyek kontekstual, pembiasaan reflektif, dan Kombel) yang selaras dengan ARKAS 4.3.2 dan Non-ARKAS (Rp 0).`;
 
     const payload = {
       schoolName: school.name,
@@ -773,41 +773,37 @@ export const SoarAnalysisTab: React.FC<SoarAnalysisTabProps> = ({
             </div>
           </div>
 
-          {/* Deep Learning Kurikulum Merdeka Update 2026 Lens */}
+          {/* Inspirasi Bentuk Kegiatan — Kurikulum Merdeka Deep Learning */}
           <div className="p-6 border-b border-slate-200 bg-slate-50/60">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-4">
-              <div>
-                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                  {aiBestChoice.deepLearning2026.frameworkTitle}
-                </h4>
-                <p className="text-xs text-slate-600 mt-0.5">
-                  {aiBestChoice.deepLearning2026.pedagogicalShiftNote}
-                </p>
-              </div>
-              <p className="text-xs text-slate-600 shrink-0">
-                Dimensi Lulusan Prioritas:{' '}
-                <strong className="text-slate-900">
-                  {aiBestChoice.deepLearning2026.targetGraduateDimensions.slice(0, 4).join(' · ')}
-                </strong>
+            <div className="mb-4">
+              <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                {aiBestChoice.activityGuide.sectionTitle}
+              </h4>
+              <p className="text-xs text-slate-600 mt-0.5">
+                {aiBestChoice.activityGuide.sectionSubtitle}
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {aiBestChoice.deepLearning2026.pillars.map((pillar) => (
+              {aiBestChoice.activityGuide.inspirations.map((insp) => (
                 <div
-                  key={pillar.key}
-                  className="bg-white rounded-xl border border-slate-200 p-4"
+                  key={insp.id}
+                  className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col justify-between gap-2.5"
                 >
-                  <div className="flex items-center justify-between gap-2 text-xs mb-1">
-                    <span className="font-bold text-slate-900">
-                      {pillar.title} ({pillar.englishLabel})
-                    </span>
-                    <span className="font-mono text-[11px] font-semibold text-indigo-700">
-                      {pillar.learningExperience}
-                    </span>
+                  <div>
+                    <div className="flex items-center justify-between gap-2 text-[11px] mb-1.5">
+                      <span className="font-semibold text-indigo-700">{insp.nuanceLabel}</span>
+                      <span className="font-mono text-emerald-700 font-semibold shrink-0">
+                        {insp.fundingBadge}
+                      </span>
+                    </div>
+                    <h5 className="text-xs font-bold text-slate-900">{insp.title}</h5>
+                    <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                      {insp.concreteActivities}
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    {pillar.classroomPractice}
+                  <p className="text-[11px] text-slate-500 pt-2 border-t border-slate-100">
+                    {insp.relatedTarget}
                   </p>
                 </div>
               ))}
@@ -865,7 +861,7 @@ export const SoarAnalysisTab: React.FC<SoarAnalysisTabProps> = ({
           {/* Top 3 AI-Selected Best Actions */}
           <div className="p-6">
             <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">
-              3 Langkah Paling Sesuai Pilihan AI (Sinkron SOAR + IRB + SWOT + Deep Learning 2026)
+              3 Langkah Paling Sesuai Pilihan AI (Sinkron SOAR + IRB + SWOT)
             </h4>
             <ul className="divide-y divide-slate-100">
               {aiBestChoice.topBestActions.map((act) => (
@@ -891,11 +887,12 @@ export const SoarAnalysisTab: React.FC<SoarAnalysisTabProps> = ({
                       </span>
                       <span aria-hidden="true">·</span>
                       <span>Kerangka: {act.linkedFrameworks}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="text-amber-700 font-medium">{act.deepLearningTag}</span>
                     </div>
                     <h5 className="text-sm font-bold text-slate-900">{act.title}</h5>
                     <p className="text-xs text-slate-600 mt-1 leading-relaxed">{act.rationale}</p>
+                    <p className="text-xs text-amber-800 mt-1 font-medium">
+                      {act.activityInspiration}
+                    </p>
                   </div>
 
                   <div className="text-xs text-slate-700 md:text-right shrink-0 md:max-w-xs">
@@ -960,7 +957,7 @@ export const SoarAnalysisTab: React.FC<SoarAnalysisTabProps> = ({
                     <td className="py-3.5 px-6 font-bold text-slate-900">
                       {row.identifikasi}
                       <span className="block text-[11px] font-normal text-slate-500 mt-0.5">
-                        Status: {row.label} · {row.deepLearningFocus}
+                        Status: {row.label}
                       </span>
                     </td>
                     <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-900 tabular-nums whitespace-nowrap">

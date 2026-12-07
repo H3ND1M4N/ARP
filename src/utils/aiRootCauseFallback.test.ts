@@ -23,7 +23,7 @@ test('buildDeterministicRootCauseAnalysis reflects active school, lowest SNP, Ra
   assert.match(output, /A\.2 Kemampuan Numerasi/);
   assert.match(output, /ARKAS 4\.3\.2/);
   assert.match(output, /NON-ARKAS/);
-  assert.match(output, /DEEP LEARNING \(UPDATE 2026\)/);
-  assert.match(output, /Berkesadaran/);
-  assert.match(output, /Memahami → Mengaplikasi → Merefleksi/);
+  assert.match(output, /INSPIRASI BENTUK KEGIATAN \(PENDEKATAN KURIKULUM MERDEKA DEEP LEARNING\)/);
+  assert.match(output, /Budaya Sekolah Aman, Nyaman & Ramah Anak/);
+  assert.match(output, /berkesadaran, bermakna, dan menggembirakan/);
 });
