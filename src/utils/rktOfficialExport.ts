@@ -97,7 +97,9 @@ export const OFFICIAL_RKT_COLUMNS: readonly OfficialRktColumnDef[] = [
 ] as const;
 
 export function mapRaporCodeToSnp(raporCode: string, arkasCode?: string): string {
-  const code = raporCode.trim().toUpperCase();
+  const fullCode = raporCode.trim().toUpperCase();
+  const baseMatch = fullCode.match(/^([A-E]\.\d+)/);
+  const code = baseMatch ? baseMatch[1] : fullCode;
   const arkas = (arkasCode || '').trim();
 
   if (code.startsWith('E.')) return 'STANDAR PEMBIAYAAN';

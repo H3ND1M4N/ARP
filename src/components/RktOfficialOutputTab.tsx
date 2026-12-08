@@ -158,9 +158,9 @@ export const RktOfficialOutputTab: React.FC<RktOfficialOutputTabProps> = ({
   return (
     <div className="space-y-5">
       {/* Top Action Header */}
-      <div className="bg-slate-900 text-white p-5 rounded-xl border border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 print:hidden">
+      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-950 text-white p-5 rounded-2xl border border-indigo-400/25 shadow-xl shadow-indigo-950/20 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 print:hidden">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs font-semibold text-amber-400">
               Format Mutlak 9 Kolom (Sheet RKT)
             </span>
@@ -192,7 +192,7 @@ export const RktOfficialOutputTab: React.FC<RktOfficialOutputTabProps> = ({
             type="button"
             onClick={handleDownloadExcel}
             disabled={isDownloading}
-            className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-bold flex items-center gap-2 transition shadow-xs whitespace-nowrap shrink-0"
+            className="px-4 py-2 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 disabled:opacity-60 text-white text-xs font-bold flex items-center gap-2 transition shadow-md shadow-emerald-600/20 whitespace-nowrap shrink-0"
           >
             <Download className="w-4 h-4" />
             <span>{isDownloading ? 'Menyiapkan File...' : 'Download Excel (.xlsx)'}</span>
@@ -201,7 +201,7 @@ export const RktOfficialOutputTab: React.FC<RktOfficialOutputTabProps> = ({
       </div>
 
       {downloadedFilename && (
-        <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center gap-2.5 print:hidden">
+        <div className="p-3.5 rounded-xl bg-emerald-50/95 backdrop-blur-md border border-emerald-200 text-emerald-900 text-xs flex items-center gap-2.5 shadow-lg print:hidden">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
           <span>
             File Excel terformat resmi <strong className="font-mono">{downloadedFilename}</strong> berhasil dibuat dan diunduh (9 kolom standar A–I, sheet <strong className="font-mono">RKT</strong>, referensi {ARKAS_KEMENDIKDASMEN_VERSION.appVersion}).
@@ -210,7 +210,7 @@ export const RktOfficialOutputTab: React.FC<RktOfficialOutputTabProps> = ({
       )}
 
       {downloadError && (
-        <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-center gap-2.5 print:hidden">
+        <div className="p-3.5 rounded-xl bg-rose-50/95 backdrop-blur-md border border-rose-200 text-rose-900 text-xs flex items-center gap-2.5 shadow-lg print:hidden">
           <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
           <span>{downloadError}</span>
         </div>
@@ -218,30 +218,30 @@ export const RktOfficialOutputTab: React.FC<RktOfficialOutputTabProps> = ({
 
       {/* Summary Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 print:hidden">
-        <div className="bg-white p-4 rounded-xl border border-slate-200">
-          <span className="text-xs font-semibold text-slate-500 block">Struktur Kolom Mutlak</span>
+        <div className="bg-white/95 backdrop-blur-md p-4 rounded-xl border border-white/80 border-t-4 border-t-indigo-500 shadow-lg shadow-indigo-950/15">
+          <span className="text-xs font-semibold text-indigo-700 block">Struktur Kolom Mutlak</span>
           <span className="text-2xl font-bold text-slate-900 mt-1 block tabular-nums">9 Kolom</span>
           <span className="text-[11px] text-slate-500">Kolom A–I (Format_RKT_2026)</span>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-200">
-          <span className="text-xs font-semibold text-slate-500 block">Indikator Rapor Aktif</span>
+        <div className="bg-white/95 backdrop-blur-md p-4 rounded-xl border border-white/80 border-t-4 border-t-blue-500 shadow-lg shadow-indigo-950/15">
+          <span className="text-xs font-semibold text-blue-700 block">Indikator Rapor Aktif</span>
           <span className="text-2xl font-bold text-slate-900 mt-1 block tabular-nums">
             {stats.uniqueIndicators || indicators.length} Indikator
           </span>
           <span className="text-[11px] text-slate-500">{stats.totalRows} baris kegiatan terpetakan</span>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-200">
-          <span className="text-xs font-semibold text-slate-500 block">Butuh Biaya ("ya")</span>
+        <div className="bg-white/95 backdrop-blur-md p-4 rounded-xl border border-white/80 border-t-4 border-t-emerald-500 shadow-lg shadow-indigo-950/15">
+          <span className="text-xs font-semibold text-emerald-700 block">Butuh Biaya ("ya")</span>
           <span className="text-2xl font-bold text-emerald-700 mt-1 block tabular-nums">
             {stats.paidCount} Baris
           </span>
           <span className="text-[11px] text-slate-500">Kode rekening ARKAS 4.3.2 Kemendikdasmen</span>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-200">
-          <span className="text-xs font-semibold text-slate-500 block">Non-Biaya ("tidak")</span>
+        <div className="bg-white/95 backdrop-blur-md p-4 rounded-xl border border-white/80 border-t-4 border-t-teal-500 shadow-lg shadow-indigo-950/15">
+          <span className="text-xs font-semibold text-teal-700 block">Non-Biaya ("tidak")</span>
           <span className="text-2xl font-bold text-teal-700 mt-1 block tabular-nums">
             {stats.unpaidCount} Baris
           </span>
@@ -250,7 +250,7 @@ export const RktOfficialOutputTab: React.FC<RktOfficialOutputTabProps> = ({
       </div>
 
       {/* ARKAS 4.3.2 Kemendikdasmen Reference Banner + Toggle */}
-      <div className="bg-white rounded-xl border border-slate-200 p-4 print:hidden">
+      <div className="bg-white/95 backdrop-blur-md rounded-xl border border-white/80 shadow-lg shadow-indigo-950/15 p-4 print:hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
             <BookOpen className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
@@ -307,7 +307,7 @@ export const RktOfficialOutputTab: React.FC<RktOfficialOutputTabProps> = ({
       </div>
 
       {/* Filter & Search Bar for 9-Column Sheet */}
-      <div className="bg-white p-3.5 rounded-xl border border-slate-200 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 print:hidden">
+      <div className="bg-white/95 backdrop-blur-md p-3.5 rounded-xl border border-white/80 shadow-lg shadow-indigo-950/15 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 print:hidden">
         <div className="relative flex-1">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -491,7 +491,7 @@ export const RktOfficialOutputTab: React.FC<RktOfficialOutputTabProps> = ({
       </div>
 
       {/* Curated Full-Year Inspiration Panel (TW1-TW4 Paid ARKAS 4.3.2 + Unpaid Non-ARKAS) */}
-      <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4 print:hidden">
+      <div className="bg-white/95 backdrop-blur-md rounded-xl border border-white/80 shadow-xl shadow-indigo-950/15 p-5 space-y-4 print:hidden">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-200">
           <div>
             <div className="flex items-center gap-2">

@@ -4,7 +4,6 @@ import {
   FileText,
   Coins,
   UploadCloud,
-  Building2,
   FileSpreadsheet,
   Wallet,
   Compass,
@@ -276,7 +275,15 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100/70 text-slate-800 flex flex-col font-sans">
+    <div className="min-h-screen bg-gradient-to-br from-indigo-900 via-blue-800 to-teal-700 text-slate-800 flex flex-col font-sans relative overflow-x-hidden">
+      {/* Full-color vibrant radial glows across canvas */}
+      <div aria-hidden="true" className="fixed inset-0 pointer-events-none overflow-hidden z-0">
+        <div className="absolute -top-28 -left-24 w-[28rem] h-[28rem] rounded-full bg-fuchsia-500/35 blur-3xl" />
+        <div className="absolute top-16 -right-24 w-[26rem] h-[26rem] rounded-full bg-amber-400/25 blur-3xl" />
+        <div className="absolute bottom-1/4 -left-20 w-[26rem] h-[26rem] rounded-full bg-cyan-400/25 blur-3xl" />
+        <div className="absolute -bottom-24 right-1/4 w-[28rem] h-[28rem] rounded-full bg-emerald-400/30 blur-3xl" />
+      </div>
+
       {/* Header Nav */}
       <HeaderNav
         currentSchool={currentSchool}
@@ -287,7 +294,7 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 w-full flex-1">
+      <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-6 w-full flex-1">
         {/* School Identity Header Card */}
         <SchoolHeaderCard
           school={currentSchool}
@@ -300,83 +307,83 @@ export default function App() {
         {/* Streamlined 6-Step Supervisor & Principal Workflow Nav */}
         <nav
           aria-label="Navigasi Alur Kerja Mutu & Kurikulum"
-          className="bg-white p-1.5 rounded-2xl border border-slate-200/90 shadow-2xs mb-6 flex items-center gap-1 overflow-x-auto"
+          className="bg-slate-950/60 backdrop-blur-md p-1.5 rounded-2xl border border-white/20 shadow-lg mb-6 flex items-center gap-1 overflow-x-auto"
         >
           <button
             type="button"
             onClick={() => setActiveTab('upload-rapor')}
-            className={`px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap shrink-0 transition ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap shrink-0 transition ${
               activeTab === 'upload-rapor'
-                ? 'bg-emerald-700 text-white shadow-xs'
-                : 'text-emerald-800 hover:bg-emerald-50'
+                ? 'bg-gradient-to-r from-emerald-400 to-teal-300 text-slate-950 shadow-md'
+                : 'text-white/85 hover:text-white hover:bg-white/15'
             }`}
           >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
+            <FileSpreadsheet className={`w-4 h-4 ${activeTab === 'upload-rapor' ? 'text-slate-950' : 'text-emerald-300'}`} />
             <span>1. Upload Rapor (.xlsx)</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('peta-mutu')}
-            className={`px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap shrink-0 transition ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap shrink-0 transition ${
               activeTab === 'peta-mutu'
-                ? 'bg-slate-900 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                ? 'bg-gradient-to-r from-amber-300 via-orange-300 to-rose-300 text-slate-950 shadow-md'
+                : 'text-white/85 hover:text-white hover:bg-white/15'
             }`}
           >
-            <Layers className="w-4 h-4 text-amber-400" />
+            <Layers className={`w-4 h-4 ${activeTab === 'peta-mutu' ? 'text-slate-950' : 'text-amber-300'}`} />
             <span>2. Peta Mutu &amp; Rapor</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('analisis')}
-            className={`px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap shrink-0 transition ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap shrink-0 transition ${
               activeTab === 'analisis'
-                ? 'bg-slate-900 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                ? 'bg-gradient-to-r from-fuchsia-400 to-pink-300 text-slate-950 shadow-md'
+                : 'text-white/85 hover:text-white hover:bg-white/15'
             }`}
           >
-            <Compass className="w-4 h-4 text-amber-500" />
+            <Compass className={`w-4 h-4 ${activeTab === 'analisis' ? 'text-slate-950' : 'text-fuchsia-300'}`} />
             <span>3. Analisis Mutu &amp; AI</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('kurikulum')}
-            className={`px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap shrink-0 transition ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap shrink-0 transition ${
               activeTab === 'kurikulum'
-                ? 'bg-indigo-700 text-white shadow-xs'
-                : 'text-indigo-800 hover:bg-indigo-50'
+                ? 'bg-gradient-to-r from-sky-300 to-cyan-300 text-slate-950 shadow-md'
+                : 'text-white/85 hover:text-white hover:bg-white/15'
             }`}
           >
-            <GraduationCap className="w-4 h-4 text-indigo-400" />
+            <GraduationCap className={`w-4 h-4 ${activeTab === 'kurikulum' ? 'text-slate-950' : 'text-sky-300'}`} />
             <span>4. Kurikulum Sekolah (KSP)</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('anggaran')}
-            className={`px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap shrink-0 transition ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap shrink-0 transition ${
               activeTab === 'anggaran'
-                ? 'bg-slate-900 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                ? 'bg-gradient-to-r from-lime-300 to-emerald-300 text-slate-950 shadow-md'
+                : 'text-white/85 hover:text-white hover:bg-white/15'
             }`}
           >
-            <Coins className="w-4 h-4 text-emerald-400" />
+            <Coins className={`w-4 h-4 ${activeTab === 'anggaran' ? 'text-slate-950' : 'text-lime-300'}`} />
             <span>5. Program &amp; Anggaran</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('rkt')}
-            className={`px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap shrink-0 transition ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 whitespace-nowrap shrink-0 transition ${
               activeTab === 'rkt'
-                ? 'bg-slate-900 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                ? 'bg-gradient-to-r from-violet-300 to-indigo-300 text-slate-950 shadow-md'
+                : 'text-white/85 hover:text-white hover:bg-white/15'
             }`}
           >
-            <UploadCloud className="w-4 h-4 text-indigo-400" />
+            <UploadCloud className={`w-4 h-4 ${activeTab === 'rkt' ? 'text-slate-950' : 'text-violet-300'}`} />
             <span>6. RKT &amp; Output Resmi</span>
           </button>
         </nav>
@@ -393,41 +400,36 @@ export default function App() {
 
         {/* Step 2: Peta Mutu (8 SNP + Rapor Pendidikan & SPM) */}
         {activeTab === 'peta-mutu' && (
-          <div className="space-y-6">
-            {/* Compact Sub-View Switcher */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <p className="text-xs text-slate-500">
-                  {currentSchool.name} · NPSN {currentSchool.npsn}
-                </p>
-                <h2 className="text-base font-bold text-slate-900">
-                  Peta Mutu 8 Standar Nasional &amp; Rapor Pendidikan
-                </h2>
-              </div>
+          <div className="space-y-5">
+            {/* Compact High-Contrast Sub-View Switcher */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <h2 className="text-base font-bold text-white drop-shadow-xs">
+                Peta Mutu 8 Standar Nasional &amp; Rapor Pendidikan
+              </h2>
 
-              <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl w-fit">
+              <div className="flex items-center gap-1 p-1 bg-white/95 backdrop-blur-md border border-white/70 shadow-md rounded-xl w-fit">
                 <button
                   type="button"
                   onClick={() => setMutuSubView('snp')}
-                  className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap ${
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition whitespace-nowrap ${
                     mutuSubView === 'snp'
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-xs'
+                      : 'text-slate-700 hover:text-slate-950 hover:bg-slate-100'
                   }`}
                 >
-                  <Layers className="w-3.5 h-3.5 text-amber-400" />
+                  <Layers className="w-3.5 h-3.5" />
                   <span>Peta 8 Standar (SNP)</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setMutuSubView('rapor')}
-                  className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap ${
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition whitespace-nowrap ${
                     mutuSubView === 'rapor'
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-xs'
+                      : 'text-slate-700 hover:text-slate-950 hover:bg-slate-100'
                   }`}
                 >
-                  <FileText className="w-3.5 h-3.5 text-blue-400" />
+                  <FileText className="w-3.5 h-3.5" />
                   <span>Rapor Pendidikan &amp; SPM ({raporIndicators.length})</span>
                 </button>
               </div>
@@ -442,76 +444,72 @@ export default function App() {
                   </div>
 
                   {/* Right Column: Key SNP Summary Metrics */}
-                  <div className="lg:col-span-7 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                  <div className="lg:col-span-7 bg-white/95 backdrop-blur-md p-5 sm:p-6 rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15 flex flex-col justify-between">
                     <div>
-                      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                      <div className="flex items-center justify-between pb-3 border-b border-slate-200/80">
                         <div>
                           <h3 className="text-base font-bold text-slate-900">
-                            Ringkasan Capaian Standar Mutu Pendidikan
+                            Ringkasan Capaian 8 Standar Mutu
                           </h3>
                           <p className="text-xs text-slate-500">
-                            Evaluasi komprehensif berdasarkan 8 Standar Nasional Pendidikan (SNP)
+                            Data bersumber dari Rapor Pendidikan aktif
                           </p>
                         </div>
-                        <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                          Tingkat Capaian: {overallCalc.category}
+                        <span className="text-xs font-bold text-emerald-700">
+                          Capaian: {overallCalc.category}
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 my-4 tabular-nums">
-                        <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                          <span className="text-[10px] uppercase font-bold text-slate-500 block">
-                            Standar Tertinggi
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 my-5 tabular-nums">
+                        <div className="p-3 bg-emerald-50/90 rounded-xl border border-emerald-200">
+                          <span className="text-[11px] font-semibold text-emerald-800 block">
+                            Tertinggi
                           </span>
-                          <span className="text-sm font-bold text-emerald-700 block mt-0.5">
-                            {highestSnp?.code} ({highestSnp?.score})
+                          <span className="text-sm font-extrabold text-emerald-700 block mt-0.5">
+                            {highestSnp?.code} · {highestSnp?.score}
                           </span>
-                          <span className="text-[10px] text-slate-500">{highestSnp?.category}</span>
+                          <span className="text-[11px] text-emerald-700/80">{highestSnp?.category}</span>
                         </div>
 
-                        <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                          <span className="text-[10px] uppercase font-bold text-slate-500 block">
-                            Standar Terendah
+                        <div className="p-3 bg-amber-50/90 rounded-xl border border-amber-200">
+                          <span className="text-[11px] font-semibold text-amber-800 block">
+                            Prioritas Benahi
                           </span>
-                          <span className="text-sm font-bold text-amber-700 block mt-0.5">
-                            {lowestSnp?.code} ({lowestSnp?.score})
+                          <span className="text-sm font-extrabold text-amber-700 block mt-0.5">
+                            {lowestSnp?.code} · {lowestSnp?.score}
                           </span>
-                          <span className="text-[10px] text-slate-500">Prioritas pembenahan</span>
+                          <span className="text-[11px] text-amber-700/80">Terendah SNP</span>
                         </div>
 
-                        <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                          <span className="text-[10px] uppercase font-bold text-slate-500 block">
+                        <div className="p-3 bg-sky-50/90 rounded-xl border border-sky-200">
+                          <span className="text-[11px] font-semibold text-sky-800 block">
                             Kualitas Proses
                           </span>
-                          <span className="text-sm font-bold text-blue-700 block mt-0.5">
-                            Proses ({prosesSnp?.score ?? '-'})
+                          <span className="text-sm font-extrabold text-sky-700 block mt-0.5">
+                            {prosesSnp?.score ?? '-'}
                           </span>
-                          <span className="text-[10px] text-slate-500">Berbasis Rapor</span>
+                          <span className="text-[11px] text-sky-700/80">Standar Proses</span>
                         </div>
 
-                        <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                          <span className="text-[10px] uppercase font-bold text-slate-500 block">
-                            Rata-Rata Sekolah
+                        <div className="p-3 bg-indigo-50/90 rounded-xl border border-indigo-200">
+                          <span className="text-[11px] font-semibold text-indigo-800 block">
+                            Rata-Rata 8 SNP
                           </span>
-                          <span className="text-sm font-bold text-slate-800 block mt-0.5">
+                          <span className="text-sm font-extrabold text-indigo-700 block mt-0.5">
                             {overallCalc.averageScore} / 100
                           </span>
-                          <span className="text-[10px] text-slate-500">Sumber Rapor Aktif</span>
+                          <span className="text-[11px] text-indigo-700/80">Skala {overallCalc.scaled7}/7</span>
                         </div>
                       </div>
-
-                      <p className="text-xs text-slate-600 leading-relaxed">
-                        Data mutu {currentSchool.name} (NPSN: {currentSchool.npsn}) bersumber tunggal dari berkas Rapor Pendidikan yang diunggah. Lanjutkan ke menu Kurikulum Sekolah (KSP) atau Analisis Mutu &amp; AI untuk menyusun tindak lanjut kepala sekolah &amp; pengawas.
-                      </p>
                     </div>
 
-                    <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between flex-wrap gap-2">
+                    <div className="pt-4 border-t border-slate-200/80 flex items-center justify-between flex-wrap gap-3">
                       <button
                         type="button"
                         onClick={() => setActiveTab('kurikulum')}
-                        className="text-xs font-bold text-indigo-700 hover:text-indigo-800 hover:underline"
+                        className="text-xs font-bold text-indigo-700 hover:text-indigo-900 hover:underline"
                       >
-                        Susun Kurikulum Sekolah (KSP) Berbasis Rapor &gt;
+                        Susun Kurikulum (KSP) Berbasis Rapor &rarr;
                       </button>
                       <button
                         type="button"
@@ -519,9 +517,9 @@ export default function App() {
                           setAnalysisSubView('rootcause');
                           setActiveTab('analisis');
                         }}
-                        className="text-xs font-bold text-blue-700 hover:text-blue-800 hover:underline"
+                        className="text-xs font-bold text-teal-700 hover:text-teal-900 hover:underline"
                       >
-                        Buka Analisis Mutu &amp; Akar Masalah &gt;
+                        Lihat Laporan Analisis Mutu &rarr;
                       </button>
                     </div>
                   </div>
@@ -586,40 +584,35 @@ export default function App() {
 
         {/* Step 5: Program ARKAS 4.3.2 & Penyesuaian Anggaran BOSP */}
         {activeTab === 'anggaran' && (
-          <div className="space-y-6">
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <p className="text-xs text-slate-500">
-                  {currentSchool.name} · {currentSchool.studentsCount} Siswa · {arkasPrograms.length} Usulan Program
-                </p>
-                <h2 className="text-base font-bold text-slate-900">
-                  Perencanaan Program ARKAS 4.3.2 &amp; Penyesuaian Anggaran Sekolah
-                </h2>
-              </div>
+          <div className="space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <h2 className="text-base font-bold text-white drop-shadow-xs">
+                Program ARKAS 4.3.2 &amp; Penyesuaian Anggaran ({arkasPrograms.length} Kegiatan)
+              </h2>
 
-              <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl w-fit">
+              <div className="flex items-center gap-1 p-1 bg-white/95 backdrop-blur-md border border-white/70 shadow-md rounded-xl w-fit">
                 <button
                   type="button"
                   onClick={() => setAnggaranSubView('arkas')}
-                  className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap ${
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition whitespace-nowrap ${
                     anggaranSubView === 'arkas'
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-xs'
+                      : 'text-slate-700 hover:text-slate-950 hover:bg-slate-100'
                   }`}
                 >
-                  <Coins className="w-3.5 h-3.5 text-emerald-400" />
+                  <Coins className="w-3.5 h-3.5" />
                   <span>Rekomendasi ARKAS 4.3.2</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setAnggaranSubView('penyesuaian')}
-                  className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap ${
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition whitespace-nowrap ${
                     anggaranSubView === 'penyesuaian'
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-xs'
+                      : 'text-slate-700 hover:text-slate-950 hover:bg-slate-100'
                   }`}
                 >
-                  <Wallet className="w-3.5 h-3.5 text-teal-400" />
+                  <Wallet className="w-3.5 h-3.5" />
                   <span>Penyesuaian Anggaran BOSP</span>
                 </button>
               </div>
@@ -665,31 +658,16 @@ export default function App() {
         )}
       </main>
 
-      {/* Footer */}
-      <footer className="bg-slate-900 text-slate-400 py-8 px-4 sm:px-6 border-t border-slate-800 text-xs mt-12">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold">
-              <Building2 className="w-4 h-4" />
-            </div>
-            <div>
-              <p className="font-bold text-white text-sm">
-                ARP • Aplikasi Rekomendasi & Peta Mutu Sekolah by Hendy Firmansyah
-              </p>
-              <p className="text-[11px] text-slate-400">
-                Sistem Analitik Manajemen Mutu & Penyesuaian Anggaran Sekolah Mandiri
-              </p>
-            </div>
-          </div>
-
-          <div className="text-center md:text-right text-[11px] text-slate-400">
-            <p>
-              Aplikasi personal dikembangkan oleh <span className="text-amber-400 font-bold">Hendy Firmansyah</span> (hendy.HF@gmail.com)
-            </p>
-            <p className="text-slate-500 mt-0.5">
-              {currentSchool.name} • NPSN: {currentSchool.npsn} • {currentSchool.district}, {currentSchool.city}
-            </p>
-          </div>
+      {/* Frosted Contrast Footer */}
+      <footer className="relative z-10 bg-slate-950/75 backdrop-blur-md text-slate-200 py-4 px-4 sm:px-6 border-t border-white/15 text-xs mt-10">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+          <span>
+            <strong className="text-amber-300">ARP</strong> · Peta Mutu, Kurikulum &amp; RKT oleh{' '}
+            <strong className="text-white">Hendy Firmansyah</strong>
+          </span>
+          <span className="text-[11px] text-sky-200 tabular-nums">
+            {currentSchool.name} · NPSN {currentSchool.npsn}
+          </span>
         </div>
       </footer>
 

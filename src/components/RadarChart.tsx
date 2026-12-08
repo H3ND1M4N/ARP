@@ -50,24 +50,24 @@ export const RadarChart: React.FC<RadarChartProps> = ({ standards }) => {
     .join(' ');
 
   return (
-    <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col items-center">
-      <div className="w-full flex items-center justify-between mb-2">
+    <div className="bg-white/95 backdrop-blur-md rounded-2xl p-5 border border-white/80 shadow-xl shadow-indigo-950/15 flex flex-col items-center">
+      <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
         <div>
-          <h3 className="text-base font-bold text-slate-900">Radar 8 Standar Nasional Pendidikan</h3>
-          <p className="text-xs text-slate-500">Visualisasi Capaian Komparatif Peta Mutu Sekolah</p>
+          <h3 className="text-base font-bold text-slate-900">Radar 8 Standar Mutu</h3>
+          <p className="text-xs text-slate-500">Perbandingan 2026 vs 2025 &amp; Target SNP</p>
         </div>
-        <div className="flex items-center gap-3 text-xs">
-          <span className="flex items-center gap-1.5 font-medium text-blue-600">
-            <span className="w-3 h-3 rounded-full bg-blue-500"></span>
-            Tahun 2026
+        <div className="flex items-center gap-3 text-[11px] font-medium text-slate-600">
+          <span className="flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+            2026
           </span>
-          <span className="flex items-center gap-1.5 font-medium text-teal-600">
-            <span className="w-3 h-3 rounded-full bg-teal-400"></span>
-            Tahun 2025
+          <span className="flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-teal-500"></span>
+            2025
           </span>
-          <span className="flex items-center gap-1.5 font-medium text-amber-600">
+          <span className="flex items-center gap-1.5">
             <span className="w-3 h-0.5 bg-amber-500"></span>
-            Target SNP
+            Target
           </span>
         </div>
       </div>

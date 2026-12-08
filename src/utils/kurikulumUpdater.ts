@@ -391,7 +391,7 @@ export function buildUpdatedKurikulumFromUpload(
         ? 'Sudah menyinggung Rapor Pendidikan namun perlu pembaruan skor terbaru'
         : 'Dokumen lama belum terhubung ke indikator prioritas Rapor Pendidikan & rencana ARKAS',
       regulatoryReference: 'Rapor Pendidikan Aktif & PBD Kemendikdasmen',
-      afterRecommendation: `Menempatkan ${lowestInd ? `${lowestInd.code} ${lowestInd.name} (${lowestInd.score.toFixed(1)})` : 'Numerasi'} dan ${secondLowInd ? `${secondLowInd.code} ${secondLowInd.name}` : 'Iklim Inklusivitas'} sebagai fokus kurikuler & RKT.`,
+      afterRecommendation: `Menempatkan ${lowestInd ? `${lowestInd.code} ${lowestInd.name} (${lowestInd.score})` : 'Numerasi'} dan ${secondLowInd ? `${secondLowInd.code} ${secondLowInd.name}` : 'Iklim Inklusivitas'} sebagai fokus kurikuler & RKT.`,
       status: parsedOld.hasRaporIntegration ? 'Selaras Sebagian' : 'Wajib Diperbarui',
     },
     {
@@ -482,7 +482,7 @@ export function buildUpdatedKurikulumFromUpload(
   const editorialNarrative = [
     `RINGKASAN PENYEMPURNAAN KURIKULUM (${school.name} · NPSN ${school.npsn})`,
     `Berdasarkan audit dokumen lama "${parsedOld.filename}" (${parsedOld.detectedEra}), ditemukan ${auditItems.filter((a) => a.status === 'Wajib Diperbarui').length} aspek wajib diperbarui dan ${auditItems.filter((a) => a.status !== 'Wajib Diperbarui').length} aspek penyelarasan agar sesuai dengan Permendikdasmen Nomor 13 Tahun 2025 dan pedoman Pusat Kurikulum (Puskurjar) Update 2026.`,
-    `Fokus utama penyempurnaan: (1) Memasukkan hasil Rapor Pendidikan (${lowestInd ? `${lowestInd.code} ${lowestInd.name} skor ${lowestInd.score.toFixed(1)}` : 'Numerasi'}) sebagai pijakan karakteristik & target Intrakurikuler; (2) Mengonversi projek lama menjadi Kokurikuler Pembelajaran Mendalam yang menyasar 8 Dimensi Profil Lulusan; (3) Menguatkan 4 Olahan Holistik (Pikir, Hati, Rasa, Raga) & Budaya Sekolah Aman Nyaman; serta (4) Menyiapkan muatan pilihan Koding & Kecerdasan Artifisial secara bertahap.`,
+    `Fokus utama penyempurnaan: (1) Memasukkan hasil Rapor Pendidikan (${lowestInd ? `${lowestInd.code} ${lowestInd.name} skor ${lowestInd.score}` : 'Numerasi'}) sebagai pijakan karakteristik & target Intrakurikuler; (2) Mengonversi projek lama menjadi Kokurikuler Pembelajaran Mendalam yang menyasar 8 Dimensi Profil Lulusan; (3) Menguatkan 4 Olahan Holistik (Pikir, Hati, Rasa, Raga) & Budaya Sekolah Aman Nyaman; serta (4) Menyiapkan muatan pilihan Koding & Kecerdasan Artifisial secara bertahap.`,
   ].join('\n\n');
 
   return {

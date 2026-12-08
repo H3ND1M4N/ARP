@@ -148,9 +148,12 @@ test('validateRaporUpload checks valid 8-digit NPSN and indicators count', () =>
   const tooFewIndicators = validateRaporUpload('20536900', 3);
   assert.equal(tooFewIndicators.isValid, false);
   assert.match(tooFewIndicators.error!, /kurang dari 5 indikator/);
+
+  const partialSingleValid = validateRaporUpload('20536900', 2, 1);
+  assert.equal(partialSingleValid.isValid, true);
 });
 
-test('parseRaporSheetRows extracts school metadata and indicators', () => {
+test('parseRaporSheetRows extracts school metadata, exact decimals, and header-mapped custom rows', () => {
   const rows = [
     ['NPSN', '20536850'],
     ['Nama Sekolah', 'SD Negeri Sisir 03'],
@@ -159,24 +162,29 @@ test('parseRaporSheetRows extracts school metadata and indicators', () => {
     ['Kecamatan', 'Kec. Batu'],
     ['Kabupaten/Kota', 'Kota Batu'],
     ['Provinsi', 'Provinsi Jawa Timur'],
-    ['Kode', 'Indikator', 'Skor'],
-    ['A.1', 'Kemampuan Literasi', '86.4', '+3.1'],
+    ['Kode', 'Indikator', 'Skor', 'Perubahan'],
+    ['A.1', 'Kemampuan Literasi', '86.45', '+3.15'],
     ['A.2', 'Kemampuan Numerasi', '74.2', '+5.0'],
     ['A.3', 'Karakter Peserta Didik', '85.0'],
     ['D.1', 'Kualitas Pembelajaran', '79.5'],
     ['D.4', 'Iklim Keamanan', '91.0'],
     ['D.8', 'Iklim Kebinekaan', '88.0'],
     ['D.10', 'Iklim Inklusivitas', '75.0'],
+    ['', 'Kesiapan Transisi PAUD-SD', '82.75', '+4.25'],
   ];
 
   const parsed = parseRaporSheetRows(rows, 'Rapor_Pendidikan_20536850.xlsx');
   assert.equal(parsed.schoolInfo.npsn, '20536850');
   assert.equal(parsed.schoolInfo.name, 'SD NEGERI SISIR 03');
   assert.equal(parsed.schoolInfo.district, 'Kec. Batu');
-  assert.equal(parsed.indicators.length, 7);
+  assert.equal(parsed.indicators.length, 8);
   assert.equal(parsed.indicators[0].code, 'A.1');
-  assert.equal(parsed.indicators[0].score, 86.4);
+  assert.equal(parsed.indicators[0].score, 86.45);
+  assert.equal(parsed.indicators[0].delta, '+3.15');
   assert.equal(parsed.indicators[1].score, 74.2);
+  const customRow = parsed.indicators.find((i) => i.name === 'Kesiapan Transisi PAUD-SD');
+  assert.ok(customRow);
+  assert.equal(customRow?.score, 82.75);
 });
 
 test('syncSnpScoresFromRapor updates SNP standards dynamically', () => {

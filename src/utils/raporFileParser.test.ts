@@ -161,3 +161,123 @@ test('parseRaporFileBuffer rejects empty 0-byte files clearly', async () => {
     /Berkas kosong/i
   );
 });
+
+test('parseRaporFileBuffer extracts ALL main + sub-indicators across sheets with exact 2-decimal precision, numFmt %, and previous-year column before current-year', async () => {
+  const wb = new ExcelJS.Workbook();
+
+  // Sheet 1: Brief rounded overview (should NOT overwrite detailed Laporan Rapor scores)
+  const summarySheet = wb.addWorksheet('1. Ringkasan');
+  summarySheet.addRow(['NPSN', '20537123']);
+  summarySheet.addRow(['Nama Satuan Pendidikan', 'SD NEGERI MERDEKA 01']);
+  summarySheet.addRow(['Kabupaten/Kota', 'Kota Malang']);
+  summarySheet.addRow(['Provinsi', 'Jawa Timur']);
+  summarySheet.addRow(['Kode', 'Indikator', 'Skor']);
+  summarySheet.addRow(['A.1', 'Kemampuan Literasi', 84.6]);
+
+  // Sheet 2: Detailed Laporan Rapor where Skor 2024 precedes Skor 2025
+  const reportSheet = wb.addWorksheet('2. Laporan Rapor');
+  reportSheet.addRow([
+    'No',
+    'Nomor Indikator',
+    'Nama Indikator',
+    'Capaian',
+    'Skor Rapor 2024',
+    'Skor Rapor 2025',
+    'Perubahan Skor dari Tahun Lalu',
+    'Definisi Capaian',
+    'Peringkat di Kab/Kota',
+  ]);
+  reportSheet.addRow([
+    1,
+    'A.1',
+    'Kemampuan Literasi',
+    'Baik',
+    78.4,
+    84.62,
+    'Naik 6,22',
+    'Sebagian besar peserta didik telah mencapai batas kompetensi minimum literasi membaca.',
+    'Peringkat atas (1-20%)',
+  ]);
+  reportSheet.addRow([
+    2,
+    'A.1.1',
+    'Kompetensi membaca teks informasi',
+    'Baik',
+    76.1,
+    82.37,
+    '+6.27',
+    'Kemampuan peserta didik memahami teks informasi meningkat konsisten.',
+    'Peringkat menengah atas',
+  ]);
+
+  // Sub-indicator using Excel native percentage numFmt (0.6123 formatted as 0.00%)
+  const pctRow = reportSheet.addRow([
+    3,
+    'A.2',
+    'Kemampuan Numerasi',
+    'Sedang',
+    63.38,
+    0.6123,
+    'Turun 2,15',
+    'Peserta didik perlu penguatan pemecahan masalah matematika kontekstual.',
+    'Peringkat menengah',
+  ]);
+  pctRow.getCell(6).numFmt = '0.00%';
+
+  reportSheet.addRow([
+    4,
+    'A.2.1',
+    'Kompetensi pada domain Bilangan',
+    'Kurang',
+    52.0,
+    48.75,
+    'Turun 3,25',
+    'Perlu intervensi khusus pada pemahaman operasi bilangan.',
+    'Peringkat bawah',
+  ]);
+  reportSheet.addRow([5, 'C.1', 'Proporsi PTK Bersertifikat', 'Baik', 70.0, 70.0, 'Tetap', 'Stabil dibanding tahun sebelumnya.', 'Baik']);
+  reportSheet.addRow([6, 'D.1', 'Kualitas Pembelajaran', 'Baik', 72.1, 78.45, '+6.35', 'Pembelajaran interaktif berjalan baik.', 'Peringkat atas']);
+  reportSheet.addRow([7, 'D.1.2', 'Dukungan Psikologis', 'Sedang', 64.5, 68.14, '+3.64', 'Guru memberi perhatian emosional kepada siswa.', 'Menengah']);
+  reportSheet.addRow([8, 'E.2', 'Proporsi Pemanfaatan Sumber Daya untuk Peningkatan Mutu', 'Baik', 58.2, 74.88, '+16.68', 'Belanja BOSP berpihak pada mutu PTK.', 'Peringkat atas']);
+
+  const buf = await wb.xlsx.writeBuffer();
+  const result = await parseRaporFileBuffer(toArrayBuffer(new Uint8Array(buf)), 'Rapor_Lengkap_20537123.xlsx');
+
+  assert.equal(result.schoolInfo.npsn, '20537123');
+  assert.equal(result.schoolInfo.name, 'SD NEGERI MERDEKA 01');
+  assert.equal(result.schoolInfo.city, 'Kota Malang');
+  assert.equal(result.indicators.length, 8);
+
+  // Verify natural sorting & exact decimal preservation without rounding
+  assert.deepEqual(
+    result.indicators.map((i) => i.code),
+    ['A.1', 'A.1.1', 'A.2', 'A.2.1', 'C.1', 'D.1', 'D.1.2', 'E.2']
+  );
+
+  const a1 = result.indicators.find((i) => i.code === 'A.1')!;
+  assert.equal(a1.score, 84.62); // Detailed sheet wins over summary 84.6
+  assert.equal(a1.previousScore, 78.4);
+  assert.equal(a1.delta, '+6.22');
+  assert.equal(a1.sourceLabel, 'Baik');
+  assert.equal(a1.sheetName, '2. Laporan Rapor');
+  assert.equal(a1.extraDetails?.['Peringkat di Kab/Kota'], 'Peringkat atas (1-20%)');
+
+  const a2 = result.indicators.find((i) => i.code === 'A.2')!;
+  assert.equal(a2.score, 61.23); // 0.6123 numFmt 0.00% accurately extracted!
+  assert.equal(a2.previousScore, 63.38);
+  assert.equal(a2.delta, '-2.15');
+  assert.equal(a2.label, 'Sedang');
+
+  const a21 = result.indicators.find((i) => i.code === 'A.2.1')!;
+  assert.equal(a21.score, 48.75);
+  assert.equal(a21.isSubIndicator, true);
+  assert.equal(a21.label, 'Kurang');
+
+  const c1 = result.indicators.find((i) => i.code === 'C.1')!;
+  assert.equal(c1.score, 70);
+  assert.equal(c1.delta, '0');
+
+  const d1 = result.indicators.find((i) => i.code === 'D.1')!;
+  assert.equal(d1.score, 78.45);
+});
+

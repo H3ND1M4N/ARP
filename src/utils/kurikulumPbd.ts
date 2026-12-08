@@ -91,14 +91,14 @@ export function buildKurikulumFromRapor(
       : '75.0';
 
   const characteristicsSummary =
-    `${school.name} (NPSN: ${school.npsn}, ${school.status}, Akreditasi ${school.accreditation}) melayani ${school.studentsCount} peserta didik dalam ${school.classesCount} rombongan belajar dengan ${school.teachersCount} pendidik di ${school.district}, ${school.city}. Berdasarkan Rapor Pendidikan & Peta Mutu (rata-rata 8 SNP ${avgSnp}/100), kekuatan utama sekolah berada pada ${topInd ? `${topInd.code} ${topInd.name} (${topInd.score.toFixed(1)})` : 'iklim sekolah aman'} dan ${topSnp ? `${topSnp.name} (${topSnp.score.toFixed(1)})` : 'pengelolaan sekolah'}, sedangkan pengembangan kurikulum diprioritaskan pada ${lowestInd ? `${lowestInd.code} ${lowestInd.name} (${lowestInd.score.toFixed(1)})` : 'numerasi'} serta ${lowSnp ? `${lowSnp.name} (${lowSnp.score.toFixed(1)})` : 'sarana belajar'}.`;
+    `${school.name} (NPSN: ${school.npsn}, ${school.status}, Akreditasi ${school.accreditation}) melayani ${school.studentsCount} peserta didik dalam ${school.classesCount} rombongan belajar dengan ${school.teachersCount} pendidik di ${school.district}, ${school.city}. Berdasarkan Rapor Pendidikan & Peta Mutu (rata-rata 8 SNP ${avgSnp}/100), kekuatan utama sekolah berada pada ${topInd ? `${topInd.code} ${topInd.name} (${topInd.score})` : 'iklim sekolah aman'} dan ${topSnp ? `${topSnp.name} (${topSnp.score.toFixed(1)})` : 'pengelolaan sekolah'}, sedangkan pengembangan kurikulum diprioritaskan pada ${lowestInd ? `${lowestInd.code} ${lowestInd.name} (${lowestInd.score})` : 'numerasi'} serta ${lowSnp ? `${lowSnp.name} (${lowSnp.score.toFixed(1)})` : 'sarana belajar'}.`;
 
   const strengthHighlights = [
     topInd
-      ? `${topInd.code} ${topInd.name} mencapai kategori ${topInd.label} (${topInd.score.toFixed(1)}, tren ${topInd.trend}).`
+      ? `${topInd.code} ${topInd.name} mencapai kategori ${topInd.sourceLabel || topInd.label} (${topInd.score}, tren ${topInd.trend}).`
       : 'Lingkungan satuan pendidikan kondusif dan aman untuk belajar.',
     secondTopInd
-      ? `${secondTopInd.code} ${secondTopInd.name} berada di skor ${secondTopInd.score.toFixed(1)} (${secondTopInd.label}).`
+      ? `${secondTopInd.code} ${secondTopInd.name} berada di skor ${secondTopInd.score} (${secondTopInd.sourceLabel || secondTopInd.label}).`
       : 'Budaya toleransi dan kebinekaan warga sekolah terjaga baik.',
     topSnp
       ? `${topSnp.name} memperoleh capaian terbaik (${topSnp.score.toFixed(1)}/100) sebagai penopang tata kelola kurikulum.`
@@ -107,10 +107,10 @@ export function buildKurikulumFromRapor(
 
   const priorityNeeds = [
     lowestInd
-      ? `Penguatan ${lowestInd.code} ${lowestInd.name} (skor ${lowestInd.score.toFixed(1)} · ${lowestInd.label}) melalui pembelajaran kontekstual & asesmen formatif.`
+      ? `Penguatan ${lowestInd.code} ${lowestInd.name} (skor ${lowestInd.score} · ${lowestInd.sourceLabel || lowestInd.label}) melalui pembelajaran kontekstual & asesmen formatif.`
       : 'Penguatan kompetensi numerasi & literasi dasar peserta didik.',
     secondLowInd
-      ? `Pembenahan ${secondLowInd.code} ${secondLowInd.name} (skor ${secondLowInd.score.toFixed(1)} · ${secondLowInd.label}) lewat budaya sekolah inklusif.`
+      ? `Pembenahan ${secondLowInd.code} ${secondLowInd.name} (skor ${secondLowInd.score} · ${secondLowInd.sourceLabel || secondLowInd.label}) lewat budaya sekolah inklusif.`
       : 'Penguatan iklim inklusivitas dan layanan ramah anak.',
     lowSnp
       ? `Optimalisasi ${lowSnp.name} (${lowSnp.score.toFixed(1)} terhadap target ${lowSnp.target.toFixed(1)}) secara bertahap lewat RKT ARKAS 4.3.2 & swadaya.`
@@ -139,7 +139,7 @@ export function buildKurikulumFromRapor(
       raporCode: lowestInd?.code || 'A.2',
       raporName: lowestInd?.name || 'Kemampuan Numerasi',
       title: `Penajaman Intrakurikuler & Asesmen Diagnostik (${lowestInd?.code || 'A.2'} · ${lowestInd?.name || 'Numerasi'})`,
-      learningFocus: `Integrasi soal pemecahan masalah nyata lintas mata pelajaran, pembiasaan umpan balik formatif, dan pendampingan siswa sesuai level capaian Rapor (${lowestInd ? lowestInd.score.toFixed(1) : '62.1'}).`,
+      learningFocus: `Integrasi soal pemecahan masalah nyata lintas mata pelajaran, pembiasaan umpan balik formatif, dan pendampingan siswa sesuai level capaian Rapor (${lowestInd ? lowestInd.score : '62.1'}).`,
       activityInspiration: 'Inspirasi Deep Learning: Klinik belajar kontekstual memakai alat peraga & situasi sehari-hari siswa (simulasi belanja koperasi/kebun sekolah).',
       scheduleLabel: 'Sepanjang Semester 1 & 2 (Mingguan)',
       personInCharge: 'Wakasek Kurikulum & Guru Kelas',

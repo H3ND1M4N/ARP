@@ -48,26 +48,29 @@ export const SingleDoorLogin: React.FC<SingleDoorLoginProps> = ({ onLogin }) => 
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col justify-between text-slate-100 font-sans relative overflow-hidden">
-      {/* Subtle architectural background accent */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(245,158,11,0.10),transparent_45%),radial-gradient(circle_at_bottom_left,rgba(37,99,235,0.10),transparent_45%)] pointer-events-none" />
+    <div className="min-h-screen bg-gradient-to-br from-indigo-950 via-blue-800 to-teal-700 flex flex-col justify-between text-slate-100 font-sans relative overflow-hidden">
+      {/* Vibrant multi-color radial ambient glows */}
+      <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-fuchsia-500/35 blur-3xl pointer-events-none" />
+      <div className="absolute top-1/4 -right-24 w-96 h-96 rounded-full bg-amber-400/30 blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-24 left-1/3 w-96 h-96 rounded-full bg-emerald-400/30 blur-3xl pointer-events-none" />
 
       {/* Top identity strip */}
-      <div className="relative z-10 border-b border-slate-800/80 bg-slate-950/90 px-4 sm:px-6 py-2.5 flex items-center justify-between text-xs text-slate-400">
-        <span className="font-semibold text-amber-400">
+      <div className="relative z-10 border-b border-white/15 bg-slate-950/60 backdrop-blur-md px-4 sm:px-6 py-2.5 flex items-center justify-between text-xs text-slate-200">
+        <span className="font-semibold text-amber-300">
           ARP · Aplikasi Rekomendasi & Peta Mutu Pendidikan
         </span>
-        <span className="hidden sm:inline text-slate-400">
+        <span className="hidden sm:inline text-slate-300">
           Dikembangkan oleh <strong className="text-amber-300">Hendy Firmansyah</strong>
         </span>
       </div>
 
       {/* Main unified login card */}
       <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-10">
-        <div className="w-full max-w-md bg-slate-900/95 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
-          <div className="p-6 sm:p-8 border-b border-slate-800 bg-slate-900">
+        <div className="w-full max-w-md bg-slate-950/85 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl overflow-hidden">
+          <div className="h-1.5 w-full bg-gradient-to-r from-amber-400 via-rose-500 to-emerald-400" />
+          <div className="p-6 sm:p-8 border-b border-white/10 bg-slate-900/60">
             <div className="flex items-center gap-3.5 mb-4">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white shadow-lg shadow-orange-950/40 border border-amber-400/30 shrink-0">
+              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 flex items-center justify-center text-white shadow-lg shadow-orange-950/40 border border-white/25 shrink-0">
                 <Building2 className="w-6 h-6" />
               </div>
               <div>
@@ -161,8 +164,8 @@ export const SingleDoorLogin: React.FC<SingleDoorLoginProps> = ({ onLogin }) => 
       </main>
 
       {/* Footer */}
-      <footer className="relative z-10 border-t border-slate-800/80 px-4 py-4 text-center text-[11px] text-slate-500">
-        Aplikasi Mandiri ARP · Karya <span className="text-amber-400 font-semibold">Hendy Firmansyah</span> (hendy.HF@gmail.com)
+      <footer className="relative z-10 border-t border-white/15 bg-slate-950/60 backdrop-blur-md px-4 py-4 text-center text-[11px] text-slate-200">
+        Aplikasi Mandiri ARP · Karya <span className="text-amber-300 font-semibold">Hendy Firmansyah</span> (hendy.HF@gmail.com)
       </footer>
     </div>
   );

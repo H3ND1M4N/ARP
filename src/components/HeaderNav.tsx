@@ -1,8 +1,6 @@
 import React from 'react';
 import {
   Building2,
-  MapPin,
-  ChevronRight,
   Printer,
   FileSpreadsheet,
   LogOut,
@@ -27,99 +25,69 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
   onLogout,
 }) => {
   return (
-    <header className="bg-slate-900 text-white shadow-lg sticky top-0 z-40 border-b border-slate-800">
-      {/* Top Brand Bar */}
-      <div className="bg-slate-950 px-4 py-1.5 border-b border-slate-800/60 text-xs text-slate-300 flex flex-wrap justify-between items-center gap-2">
-        <div className="flex items-center space-x-3">
-          <span className="font-medium text-amber-400">
-            Sistem Peta Mutu Sekolah Mandiri
-          </span>
-          <span className="text-slate-600 hidden sm:inline">|</span>
-          <span className="hidden sm:inline text-slate-300 font-medium">
-            Aplikasi Pengembangan Mutu Pendidikan buatan <span className="text-amber-300 font-bold">Hendy Firmansyah</span>
-          </span>
-        </div>
-        <div className="text-slate-400 text-[11px] flex items-center gap-2 font-mono">
-          <UserCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-          <span>
-            <strong className="text-amber-300">{session.accessRole}</strong>
-            <span aria-hidden="true"> · </span>
-            <strong className="text-slate-200">{session.username}</strong>
-          </span>
-        </div>
-      </div>
-
-      {/* Main Nav Header */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-        {/* Logo and System Title */}
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center font-bold text-white shadow-md shadow-orange-950/40 border border-amber-400/30">
-            <Building2 className="w-6 h-6" />
+    <header className="bg-slate-950/75 backdrop-blur-md sticky top-0 z-40 border-b border-white/15 text-white shadow-lg shadow-indigo-950/20">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        {/* Logo + System Title + Active School Summary */}
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-orange-950/30">
+            <Building2 className="w-5 h-5" />
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="text-xl font-black tracking-tight text-white">
-                <span className="text-amber-400">ARP</span>
+              <span className="text-base font-extrabold tracking-tight text-amber-300">
+                ARP
               </span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                by Hendy Firmansyah
+              <span className="text-xs text-white/40 hidden sm:inline">·</span>
+              <span className="text-xs font-semibold text-white truncate hidden sm:inline">
+                {currentSchool.name}
+              </span>
+              <span className="text-[11px] font-mono text-sky-200 hidden md:inline tabular-nums">
+                ({currentSchool.npsn})
               </span>
             </div>
-            <p className="text-[11px] text-slate-400 leading-tight">
-              Aplikasi Rekomendasi & Peta Mutu Pendidikan • Dikembangkan oleh Hendy Firmansyah
+            <p className="text-[11px] text-slate-300 truncate">
+              Peta Mutu, Kurikulum &amp; RKT · {currentSchool.district}, {currentSchool.city}
             </p>
           </div>
         </div>
 
-        {/* Actions Buttons */}
-        <div className="flex items-center gap-2 flex-wrap">
+        {/* Actions */}
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="hidden lg:inline-flex items-center gap-1.5 text-xs text-slate-200 mr-2">
+            <UserCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+            <span className="font-medium">{session.username}</span>
+          </span>
+
           <button
             type="button"
             onClick={onOpenUploadRapor}
-            className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 transition"
-            title="Sumber Data Tunggal dari Upload File Rapor Pendidikan"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white shadow-sm transition"
+            title="Unggah File Rapor Pendidikan"
           >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Sumber Data: Upload Rapor Pendidikan</span>
+            <FileSpreadsheet className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Upload Rapor</span>
           </button>
 
           <button
             type="button"
             onClick={onPrintReport}
-            className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-white/20 bg-white/10 hover:bg-white/20 text-white transition"
             title="Cetak Lembar Peta Mutu Satuan Pendidikan"
           >
-            <Printer className="w-3.5 h-3.5 text-sky-400" />
+            <Printer className="w-3.5 h-3.5 text-sky-300" />
             <span className="hidden sm:inline">Cetak</span>
           </button>
 
           <button
             type="button"
             onClick={onLogout}
-            className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg bg-slate-800 hover:bg-rose-900/60 text-slate-200 hover:text-rose-200 border border-slate-700 hover:border-rose-700/70 transition"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-white/20 bg-white/10 hover:bg-rose-500/80 hover:border-rose-400 text-white transition"
             title="Keluar ke Halaman Login"
           >
-            <LogOut className="w-3.5 h-3.5 text-rose-400" />
-            <span>Keluar</span>
+            <LogOut className="w-3.5 h-3.5 text-rose-300" />
+            <span className="hidden sm:inline">Keluar</span>
           </button>
         </div>
-      </div>
-
-      {/* Single-source School Identity Breadcrumb bar */}
-      <div className="bg-slate-950/80 px-4 sm:px-6 py-2 border-t border-slate-800/80 text-xs text-slate-400 flex items-center flex-wrap gap-1.5">
-        <span className="text-slate-500 flex items-center gap-1 font-mono text-[11px]">
-          <MapPin className="w-3.5 h-3.5 text-amber-500" />
-          Identitas Rapor Aktif:
-        </span>
-        <span className="text-slate-300">{currentSchool.province}</span>
-        <ChevronRight className="w-3.5 h-3.5 text-slate-600" />
-        <span className="text-slate-300">{currentSchool.city}</span>
-        <ChevronRight className="w-3.5 h-3.5 text-slate-600" />
-        <span className="text-slate-300">{currentSchool.district}</span>
-        <ChevronRight className="w-3.5 h-3.5 text-slate-600" />
-        <span className="font-semibold text-amber-400 bg-amber-950/50 px-2 py-0.5 rounded border border-amber-800/50">
-          {currentSchool.name} (NPSN: {currentSchool.npsn})
-        </span>
       </div>
     </header>
   );

@@ -202,8 +202,8 @@ export function buildIrbRows(
     const gap = Math.max(0, Number((80 - ind.score).toFixed(1)));
     const refleksiText =
       ind.score < 75
-        ? `Capaian berada di skor ${ind.score.toFixed(1)} (${ind.label}, terpaut ${gap.toFixed(1)} poin dari ambang Baik 80,0) sehingga berkorelasi langsung dengan penguatan ${lowestSnp ? `${lowestSnp.name} (${lowestSnp.score.toFixed(1)})` : 'Standar Proses & Sarpras'}.`
-        : `Capaian ${ind.score.toFixed(1)} (${ind.label}, tren ${ind.trend}) perlu dijaga konsistensinya melalui pendampingan guru dan keterlibatan aktif peserta didik.`;
+        ? `Capaian berada di skor ${ind.score} (${ind.sourceLabel || ind.label}, terpaut ${gap.toFixed(1)} poin dari ambang Baik 80,0) sehingga berkorelasi langsung dengan penguatan ${lowestSnp ? `${lowestSnp.name} (${lowestSnp.score.toFixed(1)})` : 'Standar Proses & Sarpras'}.`
+        : `Capaian ${ind.score} (${ind.sourceLabel || ind.label}, tren ${ind.trend}) perlu dijaga konsistensinya melalui pendampingan guru dan keterlibatan aktif peserta didik.`;
 
     return {
       id: `irb-${ind.code}`,
@@ -266,7 +266,7 @@ export function buildSoarMatrix(
       dimension: 'strengths' as const,
       title: `${ind.code} · ${ind.name}`,
       evidence: `${ind.definition} Tren capaian: ${ind.trend} (${ind.delta}).`,
-      metricLabel: `${ind.score.toFixed(1)} · ${ind.label}`,
+      metricLabel: `${ind.score} · ${ind.sourceLabel || ind.label}`,
       irbTag: 'Identifikasi Unggul',
     })),
     {
@@ -457,8 +457,8 @@ export function buildSwotMatrix(
       id: `swot-s-ind-${i.code}`,
       dimension: 'strengths' as const,
       title: `Capaian Baik pada ${i.code} · ${i.name}`,
-      evidence: `Skor ${i.score.toFixed(1)} dengan tren ${i.trend} (${i.delta}) mendukung iklim budaya sekolah aman dan nyaman.`,
-      metricLabel: `${i.score.toFixed(1)} · ${i.label}`,
+      evidence: `Skor ${i.score} dengan tren ${i.trend} (${i.delta}) mendukung iklim budaya sekolah aman dan nyaman.`,
+      metricLabel: `${i.score} · ${i.sourceLabel || i.label}`,
     })),
   ];
 
@@ -477,8 +477,8 @@ export function buildSwotMatrix(
       id: `swot-w-ind-${i.code}`,
       dimension: 'weaknesses' as const,
       title: `Indikator Prioritas ${i.code} · ${i.name}`,
-      evidence: `Berada pada skor ${i.score.toFixed(1)} (${i.label}), membutuhkan kegiatan pendampingan kelas serta dukungan orang tua/komite.`,
-      metricLabel: `${i.score.toFixed(1)} · ${i.label}`,
+      evidence: `Berada pada skor ${i.score} (${i.sourceLabel || i.label}), membutuhkan kegiatan pendampingan kelas serta dukungan orang tua/komite.`,
+      metricLabel: `${i.score} · ${i.sourceLabel || i.label}`,
     })),
   ];
 
@@ -514,7 +514,7 @@ export function buildSwotMatrix(
       title: lowestInd
         ? `Risiko Stagnasi Capaian ${lowestInd.code} di Tahun Mendatang`
         : 'Risiko Stagnasi Capaian Rapor Pendidikan',
-      evidence: `Tanpa intervensi kegiatan yang konsisten sejak TW I, skor ${lowestInd ? `${lowestInd.name} (${lowestInd.score.toFixed(1)})` : 'prioritas'} berisiko tidak naik pada Rapor Pendidikan berikutnya.`,
+      evidence: `Tanpa intervensi kegiatan yang konsisten sejak TW I, skor ${lowestInd ? `${lowestInd.name} (${lowestInd.score})` : 'prioritas'} berisiko tidak naik pada Rapor Pendidikan berikutnya.`,
       metricLabel: 'Risiko Mutu',
     },
     {
@@ -625,7 +625,7 @@ export function buildIntegratedStrategicSynthesis(
       title: arkasPick
         ? `${arkasPick.activityName}`
         : `Penguatan Kompetensi Guru & Sarana Belajar ${lowestInd ? lowestInd.name : 'Prioritas'}`,
-      rationale: `Menjawab langsung temuan IRB (${lowestInd ? `${lowestInd.code} skor ${lowestInd.score.toFixed(1)}` : 'indikator prioritas'}) sekaligus menutup Weakness SWOT pada ${lowestSnp ? lowestSnp.name : 'Sarpras/Proses'}.`,
+      rationale: `Menjawab langsung temuan IRB (${lowestInd ? `${lowestInd.code} skor ${lowestInd.score}` : 'indikator prioritas'}) sekaligus menutup Weakness SWOT pada ${lowestSnp ? lowestSnp.name : 'Sarpras/Proses'}.`,
       linkedFrameworks: 'IRB · SOAR · SWOT',
       fundingType: 'ARKAS 4.3.2',
       arkasCode: arkasPick?.arkasCode || '03.03.02',
@@ -648,7 +648,7 @@ export function buildIntegratedStrategicSynthesis(
       title: secondLowInd
         ? `Penguatan Budaya Sekolah Aman & Nyaman untuk ${secondLowInd.code} · ${secondLowInd.name}`
         : 'Supervisi Akademik & Budaya Sekolah Aman Nyaman (TW I–IV)',
-      rationale: `Mencegah Threat SWOT berupa stagnasi indikator sekunder (${secondLowInd ? `skor ${secondLowInd.score.toFixed(1)}` : 'iklim sekolah'}) dengan melibatkan orang tua dan siswa.`,
+      rationale: `Mencegah Threat SWOT berupa stagnasi indikator sekunder (${secondLowInd ? `skor ${secondLowInd.score}` : 'iklim sekolah'}) dengan melibatkan orang tua dan siswa.`,
       linkedFrameworks: 'SWOT · IRB · SOAR',
       fundingType: 'Non-ARKAS (Rp 0)',
       targetOutcome: 'Seluruh indikator Rapor Pendidikan mencapai kategori Baik & lingkungan sekolah aman nyaman',
@@ -663,7 +663,7 @@ export function buildIntegratedStrategicSynthesis(
   const confidenceLabel = `Kesesuaian ${irbSoarFit}% untuk ${school.name}`;
 
   const executiveReason =
-    `Berdasarkan kondisi nyata ${school.name} (rata-rata 8 SNP ${avgSnp.toFixed(1)}/100, standar terkuat ${highestSnp ? `${highestSnp.name} ${highestSnp.score.toFixed(1)}` : 'Pengelolaan'}, serta prioritas pada ${lowestInd ? `${lowestInd.code} ${lowestInd.name} (${lowestInd.score.toFixed(1)})` : 'indikator Rapor'}), pendekatan paling tepat adalah menyinergikan IRB + SOAR dengan pengaman risiko SWOT. Pendekatan Kurikulum Merdeka Deep Learning digunakan sebagai inspirasi ragam bentuk kegiatan konkret—seperti budaya sekolah aman dan nyaman, belajar kontekstual, dan pembiasaan reflektif.`;
+    `Berdasarkan kondisi nyata ${school.name} (rata-rata 8 SNP ${avgSnp.toFixed(1)}/100, standar terkuat ${highestSnp ? `${highestSnp.name} ${highestSnp.score.toFixed(1)}` : 'Pengelolaan'}, serta prioritas pada ${lowestInd ? `${lowestInd.code} ${lowestInd.name} (${lowestInd.score})` : 'indikator Rapor'}), pendekatan paling tepat adalah menyinergikan IRB + SOAR dengan pengaman risiko SWOT. Pendekatan Kurikulum Merdeka Deep Learning digunakan sebagai inspirasi ragam bentuk kegiatan konkret—seperti budaya sekolah aman dan nyaman, belajar kontekstual, dan pembiasaan reflektif.`;
 
   const narrativeSummary = [
     `REKOMENDASI PILIHAN TERBAIK AI — ${school.name.toUpperCase()} (NPSN: ${school.npsn})`,
@@ -727,7 +727,7 @@ export function formatSoarReportText(
       '=== ANALISIS IRB (IDENTIFIKASI - REFLEKSI - BENAHI) ===',
       ...irbRows.map(
         (r, i) =>
-          `${i + 1}. [I] ${r.identifikasi} (${r.score.toFixed(1)} · ${r.label})\n   [R] ${r.refleksi}\n   [B-ARKAS ${r.arkasCode}] ${r.benahiArkas}\n   [B-Non-ARKAS Rp 0] ${r.benahiNonArkas}`
+          `${i + 1}. [I] ${r.identifikasi} (${r.score} · ${r.label})\n   [R] ${r.refleksi}\n   [B-ARKAS ${r.arkasCode}] ${r.benahiArkas}\n   [B-Non-ARKAS Rp 0] ${r.benahiNonArkas}`
       ),
       ''
     );

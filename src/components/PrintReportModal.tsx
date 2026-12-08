@@ -155,17 +155,18 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
           {/* Rapor Pendidikan SPM Table */}
           <div className="mb-4 font-sans">
             <h4 className="font-bold text-xs uppercase tracking-wider text-slate-800 mb-1 border-b border-slate-200 pb-0.5">
-              III. INDIKATOR PRIORITAS RAPOR PENDIDIKAN & SPM
+              III. RINCIAN LENGKAP INDIKATOR RAPOR PENDIDIKAN &amp; SPM ({raporIndicators.length} POIN)
             </h4>
             <div className="grid grid-cols-2 gap-2 text-[11px]">
               {raporIndicators.map((ind) => (
                 <div key={ind.code} className="border border-slate-300 p-2 rounded">
-                  <div className="flex justify-between font-bold">
+                  <div className="flex justify-between font-bold gap-2">
                     <span>
                       {ind.code} - {ind.name}
                     </span>
-                    <span className={ind.score >= 70 ? 'text-emerald-700' : 'text-amber-700'}>
-                      {ind.score} ({ind.label})
+                    <span className={`shrink-0 ${ind.label === 'Baik' ? 'text-emerald-700' : 'text-amber-700'}`}>
+                      {ind.score} ({ind.sourceLabel || ind.label})
+                      {ind.delta && ind.delta !== '0' ? ` [${ind.delta}]` : ''}
                     </span>
                   </div>
                   <p className="text-[10px] text-slate-600 mt-0.5">{ind.definition}</p>

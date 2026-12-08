@@ -102,52 +102,52 @@ export const RktUploadTab: React.FC<RktUploadTabProps> = ({
   };
 
   return (
-    <div className="space-y-6">
-      {/* Sub-view Navigation Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-slate-200">
-        <div className="flex items-center gap-2 p-1 bg-slate-100 rounded-2xl border border-slate-200">
+    <div className="space-y-5">
+      {/* High-Contrast Sub-view Navigation Switcher */}
+      <div className="bg-white/95 backdrop-blur-md p-3 rounded-2xl border border-white/80 shadow-lg shadow-indigo-950/15 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 rounded-xl">
           <button
             type="button"
             onClick={() => setSubView('generator')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${
               subView === 'generator'
-                ? 'bg-slate-900 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
+                ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-xs'
+                : 'text-slate-700 hover:text-slate-950 hover:bg-white'
             }`}
           >
-            <Sparkles className="w-4 h-4 text-amber-400" />
+            <Sparkles className="w-3.5 h-3.5" />
             <span>Generator RKT Otomatis (Rapor Pendidikan)</span>
           </button>
 
           <button
             type="button"
             onClick={() => setSubView('output')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition whitespace-nowrap ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition whitespace-nowrap ${
               subView === 'output'
-                ? 'bg-emerald-700 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
+                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-xs'
+                : 'text-slate-700 hover:text-slate-950 hover:bg-white'
             }`}
           >
-            <FileText className="w-4 h-4 text-emerald-400" />
+            <FileText className="w-3.5 h-3.5" />
             <span>Hasil Output RKT (Format 9 Kolom)</span>
           </button>
 
           <button
             type="button"
             onClick={() => setSubView('upload')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition whitespace-nowrap ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition whitespace-nowrap ${
               subView === 'upload'
-                ? 'bg-slate-900 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
+                ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-xs'
+                : 'text-slate-700 hover:text-slate-950 hover:bg-white'
             }`}
           >
-            <UploadCloud className="w-4 h-4 text-indigo-400" />
-            <span>Unggah Manual & Arsip Dokumen RKT ({documents.length})</span>
+            <UploadCloud className="w-3.5 h-3.5" />
+            <span>Unggah Manual &amp; Arsip Dokumen RKT ({documents.length})</span>
           </button>
         </div>
 
-        <span className="text-xs text-slate-500 font-mono">
-          NPSN: <strong className="text-slate-800">{school.npsn}</strong> • {school.name}
+        <span className="text-xs text-slate-600 font-mono px-2">
+          NPSN <strong className="text-slate-900">{school.npsn}</strong> · {school.name}
         </span>
       </div>
 
@@ -178,7 +178,7 @@ export const RktUploadTab: React.FC<RktUploadTabProps> = ({
       ) : (
         <>
           {/* Quick Callout in Upload View */}
-          <div className="bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-transparent border border-amber-300 p-4 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-amber-950 shadow-xs">
+          <div className="bg-amber-50/95 backdrop-blur-md border border-amber-300 p-4 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-amber-950 shadow-lg shadow-indigo-950/15">
             <div className="flex items-center gap-3">
               <Sparkles className="w-5 h-5 text-amber-600 shrink-0" />
               <div>
@@ -193,7 +193,7 @@ export const RktUploadTab: React.FC<RktUploadTabProps> = ({
             <button
               type="button"
               onClick={() => setSubView('generator')}
-              className="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 transition shrink-0"
+              className="px-3.5 py-1.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-sm transition shrink-0"
             >
               <span>Buka Generator RKT</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -201,8 +201,8 @@ export const RktUploadTab: React.FC<RktUploadTabProps> = ({
           </div>
 
           {/* Notice Banner */}
-          <div className="bg-amber-500/10 border border-amber-300/80 p-4 rounded-xl flex items-start gap-3 text-xs text-amber-950">
-            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+          <div className="bg-white/95 backdrop-blur-md border border-amber-300/80 p-4 rounded-xl flex items-start gap-3 text-xs text-amber-950 shadow-lg shadow-indigo-950/15">
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             <div>
               <strong className="block text-amber-900 font-bold">
                 Informasi Sistem Unggah RKT ARP:
@@ -214,7 +214,7 @@ export const RktUploadTab: React.FC<RktUploadTabProps> = ({
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Upload Form Card */}
-        <div className="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+        <div className="lg:col-span-5 bg-white/95 backdrop-blur-md p-5 rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15">
           <div className="flex items-center gap-2 mb-4">
             <UploadCloud className="w-5 h-5 text-amber-600" />
             <h3 className="text-sm font-bold text-slate-900">Unggah Dokumen RKT Baru</h3>
@@ -295,7 +295,7 @@ export const RktUploadTab: React.FC<RktUploadTabProps> = ({
         </div>
 
         {/* History of Uploaded RKT Documents */}
-        <div className="lg:col-span-7 bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+        <div className="lg:col-span-7 bg-white/95 backdrop-blur-md p-5 rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <FileCheck2 className="w-5 h-5 text-blue-600" />

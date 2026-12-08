@@ -38,7 +38,6 @@ import {
   loadPersistedKspUploadBundle,
   ParsedOldCurriculum,
   parseUploadedCurriculumBuffer,
-  PERMENDIKDASMEN_2026_REFERENCES,
   savePersistedKspUploadBundle,
   UpdatedKurikulumResult,
 } from '../utils/kurikulumUpdater';
@@ -434,42 +433,39 @@ export const KurikulumSekolahTab: React.FC<KurikulumSekolahTabProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header Summary Card & Mode Switcher */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
+      <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15 overflow-hidden">
+        <div className="h-1.5 w-full bg-gradient-to-r from-sky-400 via-indigo-500 to-fuchsia-500" />
+        <div className="p-5 sm:p-6 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-              <span className="font-semibold text-indigo-700">
-                Kurikulum Satuan Pendidikan (KSP)
-              </span>
+              <span className="font-semibold text-indigo-700">Kurikulum Sekolah (KSP)</span>
               <span aria-hidden="true">·</span>
-              <span>Pedoman Permendikdasmen No. 13 Tahun 2025 &amp; Puskurjar 2026</span>
+              <span>Permendikdasmen 13/2025 &amp; Puskurjar 2026</span>
               <span aria-hidden="true">·</span>
               <span>TA {blueprint.academicYear}</span>
             </div>
-            <h2 className="text-xl font-bold text-slate-900">
-              Pemutakhiran &amp; Penyusunan Kurikulum Sekolah — {school.name}
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900">
+              Pemutakhiran &amp; Penyusunan Kurikulum — {school.name}
             </h2>
-            <p className="text-xs text-slate-600 max-w-3xl leading-relaxed">
-              Unggah dokumen kurikulum sekolah lama (KOSP/K13) untuk diaudit, disunting, dan dimutakhirkan otomatis dengan capaian Rapor Pendidikan aktif serta struktur Kurikulum Pembelajaran Mendalam (Deep Learning) sesuai pedoman Pusat Kurikulum Kemendikdasmen 2026.
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={handleDownloadUpdatedDocx}
-              className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap"
+              className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-indigo-600/20 transition whitespace-nowrap"
             >
-              <Download className="w-3.5 h-3.5 text-amber-400" />
+              <Download className="w-3.5 h-3.5 text-amber-300" />
               <span>Unduh KSP (.docx Word)</span>
             </button>
 
             <button
               type="button"
               onClick={handleCopyKsp}
-              className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap"
+              className="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap"
             >
               <Copy className="w-3.5 h-3.5 text-slate-500" />
               <span>Salin Draf</span>
@@ -482,16 +478,16 @@ export const KurikulumSekolahTab: React.FC<KurikulumSekolahTabProps> = ({
                   `Sebagai Pengawas Sekolah Pembina mengacu Permendikdasmen No. 13 Tahun 2025 dan Pusat Kurikulum Update 2026, telaah keselarasan Kurikulum Sekolah (KSP) ${school.name} (NPSN ${school.npsn}) dengan Pembelajaran Mendalam (Deep Learning), 8 Dimensi Profil Lulusan, dan Rapor Pendidikan.`
                 )
               }
-              className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap"
+              className="px-3 py-2 rounded-xl bg-gradient-to-r from-fuchsia-50 to-indigo-50 hover:from-fuchsia-100 hover:to-indigo-100 border border-indigo-200 text-indigo-800 text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap"
             >
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+              <Sparkles className="w-3.5 h-3.5 text-fuchsia-600" />
               <span>Telaah AI Pengawas</span>
             </button>
           </div>
         </div>
 
         {/* Sub-menu switcher */}
-        <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
           <div
             role="tablist"
             aria-label="Mode Pengelolaan Kurikulum Sekolah"
@@ -502,14 +498,14 @@ export const KurikulumSekolahTab: React.FC<KurikulumSekolahTabProps> = ({
               role="tab"
               aria-selected={subView === 'upload-edit'}
               onClick={() => setSubView('upload-edit')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition whitespace-nowrap ${
                 subView === 'upload-edit'
-                  ? 'bg-indigo-700 text-white shadow-xs'
+                  ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               <UploadCloud className="w-3.5 h-3.5" />
-              <span>Upload &amp; Sempurnakan Kurikulum Lama (Update 2026)</span>
+              <span>Upload &amp; Update Kurikulum 2026</span>
             </button>
 
             <button
@@ -517,23 +513,23 @@ export const KurikulumSekolahTab: React.FC<KurikulumSekolahTabProps> = ({
               role="tab"
               aria-selected={subView === 'draft'}
               onClick={() => setSubView('draft')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition whitespace-nowrap ${
                 subView === 'draft'
-                  ? 'bg-slate-900 text-white shadow-xs'
+                  ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               <FileText className="w-3.5 h-3.5" />
-              <span>Editor Draf KSP Sekolah &amp; Supervisi</span>
+              <span>Editor Draf KSP &amp; Supervisi</span>
             </button>
           </div>
 
           <button
             type="button"
             onClick={handleDownloadKspTxt}
-            className="text-xs font-semibold text-slate-600 hover:text-slate-900 hover:underline whitespace-nowrap"
+            className="text-xs font-medium text-slate-500 hover:text-slate-900 hover:underline whitespace-nowrap"
           >
-            Unduh versi teks (.txt) &rarr;
+            Unduh teks (.txt) &rarr;
           </button>
         </div>
 
@@ -543,60 +539,56 @@ export const KurikulumSekolahTab: React.FC<KurikulumSekolahTabProps> = ({
             <span>{statusNotice}</span>
           </div>
         )}
+        </div>
       </div>
 
       {/* SUB-VIEW 1: UPLOAD & SEMPURNAKAN KURIKULUM LAMA */}
       {subView === 'upload-edit' && (
-        <div className="space-y-6">
-          {/* Pedoman Permendikdasmen & Puskurjar 2026 */}
-          <div className="bg-slate-900 text-white rounded-2xl p-5 sm:p-6 space-y-4">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <Scale className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                    Acuan Resmi Pusat Kurikulum Kemendikdasmen Update 2026
-                  </p>
-                  <h3 className="text-base font-bold text-white mt-0.5">
-                    Standar Audit &amp; Penyuntingan Kurikulum Lama ke Struktur Pembelajaran Mendalam
-                  </h3>
-                </div>
+        <div className="space-y-5">
+          {/* Concise Calm Regulatory Strip (Permendikdasmen & Puskurjar 2026) */}
+          <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15 p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <div className="flex items-center gap-2">
+                <Scale className="w-4 h-4 text-indigo-600" />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                  Acuan Penyempurnaan Kurikulum Update 2026
+                </h3>
               </div>
-              <span className="text-xs font-mono text-emerald-300 shrink-0">
-                Permendikdasmen No. 13/2025 · Kepmendikdasmen 126 &amp; 127/P/2025
+              <span className="text-[11px] font-mono text-indigo-600 font-semibold hidden sm:inline">
+                Puskurjar Kemendikdasmen
               </span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-              <div className="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700 space-y-1">
-                <span className="font-bold text-amber-300 block">
-                  1. Permendikdasmen No. 13 Tahun 2025
+              <div className="p-3 rounded-xl bg-indigo-50/75 border border-indigo-200/80">
+                <span className="font-semibold text-indigo-950 block mb-0.5">
+                  1. Permendikdasmen No. 13/2025
                 </span>
-                <p className="text-slate-300 leading-relaxed">
-                  Pembaruan Kurikulum Merdeka (perubahan Permendikbudristek 12/2024) menuju Kurikulum Satuan Pendidikan (KSP) dan penguatan 8 Dimensi Profil Lulusan.
+                <p className="text-slate-700 leading-relaxed">
+                  Pembaruan KOSP ke KSP dengan 8 Dimensi Profil Lulusan.
                 </p>
               </div>
-              <div className="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700 space-y-1">
-                <span className="font-bold text-sky-300 block">
-                  2. Pembelajaran Mendalam (Kepmen 126/P/2025)
+              <div className="p-3 rounded-xl bg-sky-50/75 border border-sky-200/80">
+                <span className="font-semibold text-sky-950 block mb-0.5">
+                  2. Pembelajaran Mendalam (126/P/2025)
                 </span>
-                <p className="text-slate-300 leading-relaxed">
-                  Prinsip Berkesadaran, Bermakna, Menggembirakan melalui 4 Olahan Holistik (Olah Pikir, Hati, Rasa, Raga) serta Kokurikuler berbasis pengalaman nyata.
+                <p className="text-slate-700 leading-relaxed">
+                  Prinsip Berkesadaran, Bermakna, Menggembirakan &amp; 4 Olahan Holistik.
                 </p>
               </div>
-              <div className="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700 space-y-1">
-                <span className="font-bold text-emerald-300 block">
-                  3. Koding/AI &amp; Rapor (Kepmen 127/P/2025)
+              <div className="p-3 rounded-xl bg-emerald-50/75 border border-emerald-200/80">
+                <span className="font-semibold text-emerald-950 block mb-0.5">
+                  3. Koding/AI &amp; Rapor (127/P/2025)
                 </span>
-                <p className="text-slate-300 leading-relaxed">
-                  Opsi mata pelajaran pilihan Koding &amp; Kecerdasan Artifisial bertahap serta penyelarasan langsung dengan indikator terendah Rapor Pendidikan &amp; RKT.
+                <p className="text-slate-700 leading-relaxed">
+                  Opsi mapel Koding/AI bertahap dan sinkronisasi indikator Rapor Pendidikan.
                 </p>
               </div>
             </div>
           </div>
 
           {/* Upload Zone Card */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
+          <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15 p-5 sm:p-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">
@@ -760,7 +752,7 @@ export const KurikulumSekolahTab: React.FC<KurikulumSekolahTabProps> = ({
               </div>
 
               {/* 1. Audit Checklist */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
+              <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15 p-5 sm:p-6 space-y-4">
                 <h4 className="text-sm font-bold text-slate-900">
                   1. Hasil Audit Kesenjangan Kurikulum Lama vs Regulasi 2026 &amp; Rapor Pendidikan
                 </h4>
@@ -808,7 +800,7 @@ export const KurikulumSekolahTab: React.FC<KurikulumSekolahTabProps> = ({
               </div>
 
               {/* 2. Before vs After Comparison */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
+              <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15 p-5 sm:p-6 space-y-4">
                 <h4 className="text-sm font-bold text-slate-900">
                   2. Perubahan &amp; Penyuntingan Kurikulum (Sebelum vs Sesudah Update 2026)
                 </h4>
@@ -839,7 +831,7 @@ export const KurikulumSekolahTab: React.FC<KurikulumSekolahTabProps> = ({
 
               {/* 3. Refined Vision, Missions, Goals + 8 Dimensi & 4 Olahan Holistik */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
+                <div className="lg:col-span-7 bg-white/95 backdrop-blur-md rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15 p-5 sm:p-6 space-y-4">
                   <h4 className="text-sm font-bold text-slate-900">
                     3. Draf Visi, Misi &amp; Tujuan Hasil Penyempurnaan
                   </h4>
@@ -867,7 +859,7 @@ export const KurikulumSekolahTab: React.FC<KurikulumSekolahTabProps> = ({
                   </div>
                 </div>
 
-                <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
+                <div className="lg:col-span-5 bg-white/95 backdrop-blur-md rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15 p-5 sm:p-6 space-y-4">
                   <h4 className="text-sm font-bold text-slate-900">
                     4. Kerangka Pembelajaran Mendalam (8 Dimensi &amp; 4 Olahan)
                   </h4>
@@ -907,7 +899,7 @@ export const KurikulumSekolahTab: React.FC<KurikulumSekolahTabProps> = ({
               </div>
 
               {/* 4. Updated Learning Structures ready to Sync to RKT */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
+              <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15 p-5 sm:p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
                   <div>
                     <h4 className="text-sm font-bold text-slate-900">
@@ -982,17 +974,6 @@ export const KurikulumSekolahTab: React.FC<KurikulumSekolahTabProps> = ({
             </div>
           )}
 
-          {/* Reference footnote when no file uploaded yet */}
-          {!parsedOldKsp && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 text-xs text-slate-600 space-y-2">
-              <strong className="text-slate-800 block">Referensi Regulasi Pusat Kurikulum 2026 yang Digunakan:</strong>
-              <ul className="list-disc list-inside space-y-1">
-                {PERMENDIKDASMEN_2026_REFERENCES.map((ref, idx) => (
-                  <li key={idx}>{ref}</li>
-                ))}
-              </ul>
-            </div>
-          )}
         </div>
       )}
 
@@ -1000,7 +981,7 @@ export const KurikulumSekolahTab: React.FC<KurikulumSekolahTabProps> = ({
       {subView === 'draft' && (
         <div className="space-y-6">
           {/* Section I: Analisis Karakteristik Satuan Pendidikan */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
+          <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15 p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <Compass className="w-4 h-4 text-blue-600" />
@@ -1078,7 +1059,7 @@ export const KurikulumSekolahTab: React.FC<KurikulumSekolahTabProps> = ({
           </div>
 
           {/* Section II: Visi, Misi & Tujuan (Editable & Auto-Saved per NPSN) */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
+          <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15 p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <GraduationCap className="w-4 h-4 text-indigo-600" />
@@ -1156,7 +1137,7 @@ export const KurikulumSekolahTab: React.FC<KurikulumSekolahTabProps> = ({
           </div>
 
           {/* Section III: Pengorganisasian Pembelajaran Kurikulum Merdeka + Sync ke RKT */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
+          <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15 p-5 sm:p-6 space-y-4">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-slate-100">
               <div className="flex items-start gap-2">
                 <BookOpen className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
@@ -1281,7 +1262,7 @@ export const KurikulumSekolahTab: React.FC<KurikulumSekolahTabProps> = ({
           </div>
 
           {/* Section IV: Jadwal Supervisi Akademik Kepala Sekolah & Pengawas Pembina */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
+          <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15 p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <CalendarClock className="w-4 h-4 text-amber-600" />

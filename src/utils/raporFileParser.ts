@@ -4,13 +4,16 @@ import JSZip from 'jszip';
 import {
   ExtractedRaporIndicatorRow,
   ExtractedRaporSchoolInfo,
+  ParsedSheetInput,
   parseRaporSheetRows,
+  parseRaporWorkbookSheets,
 } from './petaMutuMath';
 
 export interface ParsedRaporFileResult {
   schoolInfo: ExtractedRaporSchoolInfo;
   indicators: ExtractedRaporIndicatorRow[];
   rawRowsCount: number;
+  sheetNames?: string[];
   parserUsed: 'sheetjs' | 'exceljs' | 'jszip-xml' | 'text-table' | 'pdf';
 }
 
@@ -64,9 +67,18 @@ function isPdfMagic(bytes: Uint8Array): boolean {
   );
 }
 
-function normalizeExcelJsCellValue(val: ExcelJS.CellValue): string | number {
+function formatPercentageScaled(num: number, numFmt?: string): string | number {
+  if (numFmt && /%/.test(numFmt) && !/\[.*%.*\]/.test(numFmt) && Math.abs(num) <= 1.0001) {
+    const pct = Math.round(num * 100 * 10000) / 10000;
+    return `${pct}%`;
+  }
+  return num;
+}
+
+function normalizeExcelJsCellValue(val: ExcelJS.CellValue, numFmt?: string): string | number {
   if (val === null || val === undefined) return '';
-  if (typeof val === 'string' || typeof val === 'number') return val;
+  if (typeof val === 'number') return formatPercentageScaled(val, numFmt);
+  if (typeof val === 'string') return val;
   if (typeof val === 'boolean') return val ? 'true' : 'false';
   if (val instanceof Date) return val.toISOString().split('T')[0];
 
@@ -76,15 +88,17 @@ function normalizeExcelJsCellValue(val: ExcelJS.CellValue): string | number {
     }
     if ('result' in val) {
       const res = (val as { result?: unknown }).result;
-      if (typeof res === 'string' || typeof res === 'number') return res;
+      if (typeof res === 'number') return formatPercentageScaled(res, numFmt);
+      if (typeof res === 'string') return res;
       if (res instanceof Date) return res.toISOString().split('T')[0];
       return res !== null && res !== undefined ? String(res) : '';
     }
     if ('text' in val) {
       const inner = (val as { text?: unknown }).text;
-      return typeof inner === 'string' || typeof inner === 'number'
+      if (typeof inner === 'number') return formatPercentageScaled(inner, numFmt);
+      return typeof inner === 'string'
         ? inner
-        : normalizeExcelJsCellValue(inner as ExcelJS.CellValue);
+        : normalizeExcelJsCellValue(inner as ExcelJS.CellValue, numFmt);
     }
     if ('error' in val) return '';
   }
@@ -92,9 +106,9 @@ function normalizeExcelJsCellValue(val: ExcelJS.CellValue): string | number {
   return String(val);
 }
 
-function extractRowsWithSheetJs(bytes: Uint8Array): unknown[][] {
+function extractSheetsWithSheetJs(bytes: Uint8Array): ParsedSheetInput[] {
   const xlsx = getXlsxLib();
-  const allRows: unknown[][] = [];
+  const sheets: ParsedSheetInput[] = [];
 
   const workbook = xlsx.read(bytes, {
     type: 'array',
@@ -106,7 +120,7 @@ function extractRowsWithSheetJs(bytes: Uint8Array): unknown[][] {
   });
 
   if (!workbook || !Array.isArray(workbook.SheetNames)) {
-    return allRows;
+    return sheets;
   }
 
   for (const sheetName of workbook.SheetNames) {
@@ -150,21 +164,22 @@ function extractRowsWithSheetJs(bytes: Uint8Array): unknown[][] {
     }
 
     if (Array.isArray(rows) && rows.length > 0) {
-      allRows.push(...rows);
+      sheets.push({ sheetName, rows });
     }
   }
 
-  return allRows;
+  return sheets;
 }
 
-async function extractRowsWithExcelJs(bytes: Uint8Array): Promise<unknown[][]> {
+async function extractSheetsWithExcelJs(bytes: Uint8Array): Promise<ParsedSheetInput[]> {
   const Excel = getExcelJsLib();
   const workbook = new Excel.Workbook();
   const exactBuffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
   await workbook.xlsx.load(exactBuffer as ArrayBuffer);
 
-  const allRows: unknown[][] = [];
+  const sheets: ParsedSheetInput[] = [];
   workbook.eachSheet((worksheet) => {
+    const sheetRows: unknown[][] = [];
     let rowCounter = 0;
     worksheet.eachRow({ includeEmpty: false }, (row) => {
       if (rowCounter >= MAX_ROWS_PER_SHEET) return;
@@ -174,7 +189,7 @@ async function extractRowsWithExcelJs(bytes: Uint8Array): Promise<unknown[][]> {
       let maxCol = 0;
       row.eachCell({ includeEmpty: false }, (cell, colNumber) => {
         if (colNumber > MAX_COLS_PER_ROW) return;
-        const val = normalizeExcelJsCellValue(cell.value);
+        const val = normalizeExcelJsCellValue(cell.value, cell.numFmt);
         cells[colNumber - 1] = val;
         if (colNumber > maxCol) maxCol = colNumber;
       });
@@ -184,13 +199,17 @@ async function extractRowsWithExcelJs(bytes: Uint8Array): Promise<unknown[][]> {
           if (cells[i] === undefined) cells[i] = '';
         }
         if (cells.some((c) => String(c).trim() !== '')) {
-          allRows.push(cells);
+          sheetRows.push(cells);
         }
       }
     });
+
+    if (sheetRows.length > 0) {
+      sheets.push({ sheetName: worksheet.name || `Sheet ${sheets.length + 1}`, rows: sheetRows });
+    }
   });
 
-  return allRows;
+  return sheets;
 }
 
 function decodeXmlEntities(text: string): string {
@@ -231,6 +250,16 @@ function parseSharedStringsXml(xml: string): string[] {
     strings.push(combined);
   }
   return strings;
+}
+
+function parseWorkbookSheetNamesXml(xml: string): string[] {
+  const names: string[] = [];
+  const sheetRegex = /<sheet\b[^>]*\bname="([^"]+)"[^>]*>/g;
+  let match: RegExpExecArray | null;
+  while ((match = sheetRegex.exec(xml)) !== null) {
+    names.push(decodeXmlEntities(match[1]));
+  }
+  return names;
 }
 
 function parseWorksheetXml(xml: string, sharedStrings: string[]): unknown[][] {
@@ -306,7 +335,7 @@ function parseWorksheetXml(xml: string, sharedStrings: string[]): unknown[][] {
  * Completely bypasses styles.xml, charts, drawings, comments, tables, and .rels validation,
  * recovering cell data from any OOXML .xlsx archive even when SheetJS and ExcelJS fail.
  */
-async function extractRowsWithRawZipXml(bytes: Uint8Array): Promise<unknown[][]> {
+async function extractSheetsWithRawZipXml(bytes: Uint8Array): Promise<ParsedSheetInput[]> {
   const Zip = getJsZipLib();
   const zip = await Zip.loadAsync(bytes);
 
@@ -316,20 +345,28 @@ async function extractRowsWithRawZipXml(bytes: Uint8Array): Promise<unknown[][]>
     ? parseSharedStringsXml(await zip.files[sstPath].async('string'))
     : [];
 
+  const wbPath = fileNames.find((name) => /(?:^|\/)xl\/workbook\.xml$/i.test(name));
+  const wbSheetNames = wbPath
+    ? parseWorkbookSheetNamesXml(await zip.files[wbPath].async('string'))
+    : [];
+
   const sheetPaths = fileNames
     .filter((name) => /(?:^|\/)xl\/worksheets\/[^/]+\.xml$/i.test(name))
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
-  const allRows: unknown[][] = [];
-  for (const sheetPath of sheetPaths) {
-    const xml = await zip.files[sheetPath].async('string');
+  const sheets: ParsedSheetInput[] = [];
+  for (let idx = 0; idx < sheetPaths.length; idx++) {
+    const xml = await zip.files[sheetPaths[idx]].async('string');
     const parsedRows = parseWorksheetXml(xml, sharedStrings);
     if (parsedRows.length > 0) {
-      allRows.push(...parsedRows);
+      sheets.push({
+        sheetName: wbSheetNames[idx] || `Sheet ${idx + 1}`,
+        rows: parsedRows,
+      });
     }
   }
 
-  return allRows;
+  return sheets;
 }
 
 function decodeTextBuffer(bytes: Uint8Array): string {
@@ -354,7 +391,7 @@ function stripXmlHtmlTags(input: string): string {
     .trim();
 }
 
-function extractRowsFromTextOrHtml(bytes: Uint8Array): unknown[][] {
+function extractSheetsFromTextOrHtml(bytes: Uint8Array): ParsedSheetInput[] {
   const text = decodeTextBuffer(bytes).trim();
   if (!text) return [];
 
@@ -374,7 +411,7 @@ function extractRowsFromTextOrHtml(bytes: Uint8Array): unknown[][] {
         rows.push(cells);
       }
     }
-    if (rows.length > 0) return rows;
+    if (rows.length > 0) return [{ sheetName: 'HTML/XML Table', rows }];
   }
 
   // Reject raw HTML login/error pages without any table cells
@@ -387,13 +424,14 @@ function extractRowsFromTextOrHtml(bytes: Uint8Array): unknown[][] {
   try {
     const xlsx = getXlsxLib();
     const wb = xlsx.read(text, { type: 'string', raw: false });
-    const rows: unknown[][] = [];
+    const sheets: ParsedSheetInput[] = [];
     for (const name of wb.SheetNames) {
       const sheet = wb.Sheets?.[name];
       if (!sheet || !sheet['!ref']) continue;
-      rows.push(...xlsx.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true, defval: '' }));
+      const rows = xlsx.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true, defval: '' });
+      if (rows.length > 0) sheets.push({ sheetName: name, rows });
     }
-    if (rows.length > 0) return rows;
+    if (sheets.length > 0) return sheets;
   } catch {
     // Fall through to simple delimited parser
   }
@@ -402,9 +440,10 @@ function extractRowsFromTextOrHtml(bytes: Uint8Array): unknown[][] {
   if (lines.length === 0) return [];
   const sample = lines.slice(0, 5).join('\n');
   const delimiter = sample.includes('\t') ? '\t' : sample.includes(';') ? ';' : ',';
-  return lines.map((line) =>
+  const rows = lines.map((line) =>
     line.split(delimiter).map((cell) => cell.replace(/^"(.*)"$/, '$1').trim())
   );
+  return [{ sheetName: 'CSV', rows }];
 }
 
 function containsEncryptedMarker(bytes: Uint8Array): boolean {
@@ -416,17 +455,35 @@ function containsEncryptedMarker(bytes: Uint8Array): boolean {
   return /EncryptedPackage|EncryptionInfo/i.test(ascii);
 }
 
+function countRichMetadata(indicators: ExtractedRaporIndicatorRow[]): number {
+  return indicators.reduce((acc, item) => {
+    let pts = 0;
+    if (item.previousScore !== null && item.previousScore !== undefined) pts += 1;
+    if (item.delta) pts += 1;
+    if (item.definition) pts += 1;
+    if (item.sourceLabel) pts += 1;
+    if (item.extraDetails && Object.keys(item.extraDetails).length > 0) pts += 1;
+    return acc + pts;
+  }, 0);
+}
+
+function countRowsAcrossSheets(sheets: ParsedSheetInput[]): number {
+  return sheets.reduce((sum, s) => sum + s.rows.length, 0);
+}
+
 function pickBetterResult(
   current: ParsedRaporFileResult | null,
   candidate: ParsedRaporFileResult
 ): ParsedRaporFileResult {
   if (!current) return candidate;
   if (candidate.indicators.length > current.indicators.length) return candidate;
-  if (
-    candidate.indicators.length === current.indicators.length &&
-    candidate.rawRowsCount > current.rawRowsCount
-  ) {
-    return candidate;
+  if (candidate.indicators.length === current.indicators.length) {
+    const candidateRichness = countRichMetadata(candidate.indicators);
+    const currentRichness = countRichMetadata(current.indicators);
+    if (candidateRichness > currentRichness) return candidate;
+    if (candidateRichness === currentRichness && candidate.rawRowsCount > current.rawRowsCount) {
+      return candidate;
+    }
   }
   return current;
 }
@@ -451,17 +508,21 @@ export async function parseRaporFileBuffer(
   const isPdf = ext === 'pdf' || isPdfMagic(bytes);
 
   if (isPdf && !hasZipContainer && !isOle2Magic(bytes)) {
-    const textSample = new TextDecoder('latin1').decode(bytes.subarray(0, Math.min(bytes.length, 262144)));
-    const lines = textSample
+    const textSample = new TextDecoder('latin1').decode(bytes.subarray(0, Math.min(bytes.length, 524288)));
+    const pdfParenStrings = Array.from(textSample.matchAll(/\(([^()]{2,200})\)\s*(?:Tj|')/g)).map((m) =>
+      m[1].replace(/\\([()\\])/g, '$1').trim()
+    );
+    const rawLines = textSample
       .split(/[\r\n]+/)
       .map((l) => l.trim())
-      .filter((l) => l.length > 2 && /[A-Za-z0-9]/.test(l))
-      .map((l) => [l]);
-    const extracted = parseRaporSheetRows(lines, filename);
+      .filter((l) => l.length > 2 && /[A-Za-z0-9]/.test(l));
+    const combinedLines = [...rawLines, ...pdfParenStrings].map((l) => [l]);
+    const extracted = parseRaporSheetRows(combinedLines, filename);
     return {
       schoolInfo: extracted.schoolInfo,
       indicators: extracted.indicators,
-      rawRowsCount: lines.length,
+      rawRowsCount: combinedLines.length,
+      sheetNames: ['Dokumen PDF'],
       parserUsed: 'pdf',
     };
   }
@@ -479,47 +540,49 @@ export async function parseRaporFileBuffer(
   if (hasZipContainer) {
     // Engine A: SheetJS
     try {
-      const sheetJsRows = extractRowsWithSheetJs(zipBytes);
-      const extracted = parseRaporSheetRows(sheetJsRows, filename);
+      const sheetJsSheets = extractSheetsWithSheetJs(zipBytes);
+      const extracted = parseRaporWorkbookSheets(sheetJsSheets, filename);
       bestResult = pickBetterResult(bestResult, {
         schoolInfo: extracted.schoolInfo,
         indicators: extracted.indicators,
-        rawRowsCount: sheetJsRows.length,
+        rawRowsCount: countRowsAcrossSheets(sheetJsSheets),
+        sheetNames: sheetJsSheets.map((s) => s.sheetName),
         parserUsed: 'sheetjs',
       });
-      if (bestResult.indicators.length >= 5) return bestResult;
     } catch (err) {
       errors.push(`SheetJS: ${err instanceof Error ? err.message : String(err)}`);
     }
 
-    // Engine B: ExcelJS
+    // Engine B: ExcelJS (check as well so multi-sheet formula results or percentage numFmt aren't lost)
     try {
-      const excelJsRows = await extractRowsWithExcelJs(zipBytes);
-      const extracted = parseRaporSheetRows(excelJsRows, filename);
+      const excelJsSheets = await extractSheetsWithExcelJs(zipBytes);
+      const extracted = parseRaporWorkbookSheets(excelJsSheets, filename);
       bestResult = pickBetterResult(bestResult, {
         schoolInfo: extracted.schoolInfo,
         indicators: extracted.indicators,
-        rawRowsCount: excelJsRows.length,
+        rawRowsCount: countRowsAcrossSheets(excelJsSheets),
+        sheetNames: excelJsSheets.map((s) => s.sheetName),
         parserUsed: 'exceljs',
       });
-      if (bestResult.indicators.length >= 5) return bestResult;
     } catch (err) {
       errors.push(`ExcelJS: ${err instanceof Error ? err.message : String(err)}`);
     }
 
-    // Engine C: Direct JSZip + XML Worksheet reader (immune to styles/drawings/charts/Strict OOXML quirks)
-    try {
-      const zipXmlRows = await extractRowsWithRawZipXml(zipBytes);
-      const extracted = parseRaporSheetRows(zipXmlRows, filename);
-      bestResult = pickBetterResult(bestResult, {
-        schoolInfo: extracted.schoolInfo,
-        indicators: extracted.indicators,
-        rawRowsCount: zipXmlRows.length,
-        parserUsed: 'jszip-xml',
-      });
-      if (bestResult) return bestResult;
-    } catch (err) {
-      errors.push(`ZipXML: ${err instanceof Error ? err.message : String(err)}`);
+    // Engine C: Direct JSZip + XML Worksheet reader (runs if engines failed or extracted 0 indicators)
+    if (!bestResult || bestResult.indicators.length === 0) {
+      try {
+        const zipXmlSheets = await extractSheetsWithRawZipXml(zipBytes);
+        const extracted = parseRaporWorkbookSheets(zipXmlSheets, filename);
+        bestResult = pickBetterResult(bestResult, {
+          schoolInfo: extracted.schoolInfo,
+          indicators: extracted.indicators,
+          rawRowsCount: countRowsAcrossSheets(zipXmlSheets),
+          sheetNames: zipXmlSheets.map((s) => s.sheetName),
+          parserUsed: 'jszip-xml',
+        });
+      } catch (err) {
+        errors.push(`ZipXML: ${err instanceof Error ? err.message : String(err)}`);
+      }
     }
 
     if (bestResult) return bestResult;
@@ -527,13 +590,14 @@ export async function parseRaporFileBuffer(
 
   // 2. Non-ZIP Excel (.xls BIFF8, .xlsb, .ods, XML Spreadsheet 2003, HTML-as-Excel, or CSV)
   try {
-    const sheetJsRows = extractRowsWithSheetJs(bytes);
-    if (sheetJsRows.length > 0) {
-      const extracted = parseRaporSheetRows(sheetJsRows, filename);
+    const sheetJsSheets = extractSheetsWithSheetJs(bytes);
+    if (sheetJsSheets.length > 0) {
+      const extracted = parseRaporWorkbookSheets(sheetJsSheets, filename);
       return {
         schoolInfo: extracted.schoolInfo,
         indicators: extracted.indicators,
-        rawRowsCount: sheetJsRows.length,
+        rawRowsCount: countRowsAcrossSheets(sheetJsSheets),
+        sheetNames: sheetJsSheets.map((s) => s.sheetName),
         parserUsed: 'sheetjs',
       };
     }
@@ -542,13 +606,14 @@ export async function parseRaporFileBuffer(
   }
 
   try {
-    const textRows = extractRowsFromTextOrHtml(bytes);
-    if (textRows.length > 0) {
-      const extracted = parseRaporSheetRows(textRows, filename);
+    const textSheets = extractSheetsFromTextOrHtml(bytes);
+    if (textSheets.length > 0) {
+      const extracted = parseRaporWorkbookSheets(textSheets, filename);
       return {
         schoolInfo: extracted.schoolInfo,
         indicators: extracted.indicators,
-        rawRowsCount: textRows.length,
+        rawRowsCount: countRowsAcrossSheets(textSheets),
+        sheetNames: textSheets.map((s) => s.sheetName),
         parserUsed: 'text-table',
       };
     }

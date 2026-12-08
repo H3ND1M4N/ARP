@@ -63,6 +63,13 @@ export interface RaporIndicator {
   color: string;
   definition: string;
   priorityOrder: number;
+  previousScore?: number | null;
+  sourceLabel?: string;
+  sheetName?: string;
+  rowNumber?: number;
+  isSubIndicator?: boolean;
+  dimensionName?: string;
+  extraDetails?: Record<string, string>;
 }
 
 export interface RootCauseItem {

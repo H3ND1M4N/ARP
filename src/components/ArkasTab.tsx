@@ -108,12 +108,12 @@ export const ArkasTab: React.FC<ArkasTabProps> = ({
   return (
     <div className="space-y-6">
       {/* Budget Summary Banner */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 tabular-nums">
+        <div className="bg-white/95 backdrop-blur-md p-5 rounded-2xl border border-white/80 border-t-4 border-t-indigo-500 shadow-lg shadow-indigo-950/15">
+          <span className="text-[11px] font-semibold text-indigo-700 uppercase tracking-wider block">
             Total Estimasi RKT
           </span>
-          <span className="text-2xl font-black text-slate-900 mt-1 block tabular-nums">
+          <span className="text-2xl font-extrabold text-slate-900 mt-1 block">
             {formatRupiah(summary.totalBudget)}
           </span>
           <span className="text-xs text-slate-500 mt-0.5 block">
@@ -121,94 +121,79 @@ export const ArkasTab: React.FC<ArkasTabProps> = ({
           </span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+        <div className="bg-white/95 backdrop-blur-md p-5 rounded-2xl border border-white/80 border-t-4 border-t-emerald-500 shadow-lg shadow-indigo-950/15">
+          <span className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block">
             Dialokasikan ke ARKAS
           </span>
-          <span className="text-2xl font-black text-emerald-600 mt-1 block tabular-nums">
+          <span className="text-2xl font-extrabold text-emerald-700 mt-1 block">
             {formatRupiah(summary.approvedBudget)}
           </span>
-          <span className="text-xs text-emerald-700 font-medium mt-0.5 block">
+          <span className="text-xs text-slate-500 mt-0.5 block">
             Siap Masuk Kertas Kerja RKAS
           </span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+        <div className="bg-white/95 backdrop-blur-md p-5 rounded-2xl border border-white/80 border-t-4 border-t-teal-500 shadow-lg shadow-indigo-950/15">
+          <span className="text-[11px] font-semibold text-teal-700 uppercase tracking-wider block">
             Tidak Berbayar (Non-ARKAS)
           </span>
-          <span className="text-2xl font-black text-teal-700 mt-1 block tabular-nums">
+          <span className="text-2xl font-extrabold text-teal-700 mt-1 block">
             {summary.nonCostCount} Kegiatan
           </span>
-          <span className="text-xs text-teal-700 font-medium mt-0.5 block">
-            Rp 0 • Tanpa Beban Anggaran ARKAS
+          <span className="text-xs text-slate-500 mt-0.5 block">
+            Rp 0 • Tanpa Beban BOS
           </span>
         </div>
 
-        <div className="bg-gradient-to-br from-amber-600 to-orange-600 text-white p-5 rounded-2xl shadow-sm flex flex-col justify-between">
+        <div className="bg-gradient-to-br from-amber-50 to-orange-50 backdrop-blur-md p-5 rounded-2xl border border-amber-200/80 shadow-lg shadow-indigo-950/15 flex flex-col justify-between">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded">
-              Bantuan AI
+            <span className="text-[11px] font-semibold text-amber-800 uppercase tracking-wider block">
+              Bantuan AI Pengawas
             </span>
-            <h4 className="text-sm font-bold mt-1">Rekomendasi Cerdas ARKAS</h4>
-            <p className="text-[11px] text-amber-100 mt-0.5">
-              Generate kode rekening belanja otomatis berdasarkan SNP.
+            <h4 className="text-sm font-bold text-slate-900 mt-0.5">Usulan Program ARKAS</h4>
+            <p className="text-[11px] text-slate-600 mt-0.5">
+              Rekomendasi kegiatan berdasarkan SNP.
             </p>
           </div>
           <button
+            type="button"
             onClick={onOpenAiArkasGenerator}
-            className="mt-3 w-full py-1.5 px-3 rounded-lg bg-white text-slate-900 font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-amber-50 transition shadow-xs"
+            className="mt-3 w-full py-2 px-3 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-sm transition"
           >
-            <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-            <span>Generate Program Baru AI</span>
+            <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+            <span>Generate Program AI</span>
           </button>
         </div>
       </div>
 
-      {/* ARKAS 4.3.2 Kemendikdasmen Sync Banner */}
-      <div className="bg-slate-900 text-white p-4 rounded-xl border border-slate-800 space-y-3">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <FileSpreadsheet className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-xs font-bold text-white">
-                  Sinkronisasi Kode Rekening {ARKAS_KEMENDIKDASMEN_VERSION.appVersion}
-                </h3>
-                <span className="text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded">
-                  {ARKAS_KEMENDIKDASMEN_VERSION.lastSyncDate}
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-300 mt-0.5">
-                Menggunakan referensi resmi {ARKAS_KEMENDIKDASMEN_VERSION.regulation} ({ARKAS_KEMENDIKDASMEN_VERSION.fiscalYear}) beserta dukungan kegiatan swadaya Non-ARKAS (Rp 0).
-              </p>
-            </div>
+      {/* ARKAS 4.3.2 Compact Sync Strip */}
+      <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-white/80 shadow-lg shadow-indigo-950/15 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+          <div>
+            <h3 className="text-xs font-bold text-slate-900">
+              Referensi {ARKAS_KEMENDIKDASMEN_VERSION.appVersion} · {ARKAS_KEMENDIKDASMEN_VERSION.lastSyncDate}
+            </h3>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              {ARKAS_KEMENDIKDASMEN_VERSION.regulation} ({ARKAS_KEMENDIKDASMEN_VERSION.fiscalYear}) &amp; kegiatan swadaya Non-ARKAS (Rp 0).
+            </p>
           </div>
-          <span className="text-[11px] font-mono text-slate-300 shrink-0">
-            {ARKAS_KEMENDIKDASMEN_CATALOG.length} Kode Prioritas PBD Aktif
-          </span>
         </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pt-2 border-t border-slate-800 text-[11px] text-slate-300">
-          {ARKAS_KEMENDIKDASMEN_VERSION.releaseHighlights.map((note, idx) => (
-            <div key={idx} className="flex items-start gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-              <span>{note}</span>
-            </div>
-          ))}
-        </div>
+        <span className="text-[11px] font-mono text-indigo-700 font-semibold shrink-0">
+          {ARKAS_KEMENDIKDASMEN_CATALOG.length} Kode Prioritas Aktif
+        </span>
       </div>
 
       {/* Filter and Add Control Bar */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white/95 backdrop-blur-md p-4 rounded-xl border border-white/80 shadow-lg shadow-indigo-950/15 flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2">
-          <Filter className="w-4 h-4 text-slate-400" />
+          <Filter className="w-4 h-4 text-indigo-500" />
           <span className="text-xs font-bold text-slate-700">Filter Jenis Pembiayaan:</span>
           <select
             aria-label="Filter Jenis Pembiayaan"
             value={filterSource}
             onChange={(e) => setFilterSource(e.target.value)}
-            className="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:border-amber-500"
+            className="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:border-indigo-500"
           >
             <option value="all">Semua Program (ARKAS &amp; Non-ARKAS)</option>
             <option value="paid">Berbayar (ARKAS / BOS)</option>
@@ -222,24 +207,24 @@ export const ArkasTab: React.FC<ArkasTabProps> = ({
           <button
             type="button"
             onClick={() => handleOpenAddModal(true)}
-            className="px-3.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold flex items-center gap-1.5 transition whitespace-nowrap"
+            className="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition whitespace-nowrap"
           >
-            <PlusCircle className="w-4 h-4 text-teal-200" />
+            <PlusCircle className="w-4 h-4 text-teal-100" />
             <span>Tambah Kegiatan Non-ARKAS</span>
           </button>
           <button
             type="button"
             onClick={() => handleOpenAddModal(false)}
-            className="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 transition whitespace-nowrap"
+            className="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition whitespace-nowrap"
           >
-            <PlusCircle className="w-4 h-4 text-amber-400" />
+            <PlusCircle className="w-4 h-4 text-amber-300" />
             <span>Tambah Usulan Program RKT</span>
           </button>
         </div>
       </div>
 
       {/* Program Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+      <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-white/80 overflow-hidden shadow-xl shadow-indigo-950/15">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-700">
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold text-[11px] uppercase tracking-wider">

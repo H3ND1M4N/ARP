@@ -236,24 +236,26 @@ export const UnifiedAnalysisTab: React.FC<UnifiedAnalysisTabProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Executive Header — Single Comprehensive Best-Fit AI Analysis */}
-      <div className="bg-slate-900 text-white rounded-2xl p-5 sm:p-6 space-y-4">
+      <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15 overflow-hidden">
+        <div className="h-1.5 w-full bg-gradient-to-r from-indigo-500 via-fuchsia-500 to-emerald-400" />
+        <div className="p-5 sm:p-6 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-amber-300 font-semibold">
-              <Sparkles className="w-4 h-4 text-amber-400" />
-              <span>Pilihan Terbaik AI · Satu Analisis Terpadu Siap Masuk Bab Kurikulum Sekolah</span>
+            <div className="flex items-center gap-1.5 text-xs text-indigo-700 font-semibold">
+              <Sparkles className="w-3.5 h-3.5 text-fuchsia-600" />
+              <span>Pilihan Terbaik AI · Analisis Mutu Terpadu</span>
             </div>
-            <h2 className="text-xl font-bold text-white leading-snug">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
               {report.selectedMethodologyTitle}
             </h2>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-3xl">
+            <p className="text-xs text-slate-600 leading-relaxed max-w-3xl">
               {report.methodologyRationale}
             </p>
-            <p className="text-xs text-slate-400 tabular-nums">
+            <p className="text-xs text-slate-500 tabular-nums">
               {school.name} · NPSN {school.npsn} · {report.confidenceLabel} · Rata-rata 8 SNP{' '}
-              {report.overallSnpAverage.toFixed(1)}/100
+              <strong className="text-indigo-700">{report.overallSnpAverage.toFixed(1)}/100</strong>
             </p>
           </div>
 
@@ -261,30 +263,30 @@ export const UnifiedAnalysisTab: React.FC<UnifiedAnalysisTabProps> = ({
             <button
               type="button"
               onClick={handleApplyToKurikulum}
-              className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition whitespace-nowrap"
+              className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-emerald-600/20 transition whitespace-nowrap"
             >
-              <GraduationCap className="w-4 h-4" />
+              <GraduationCap className="w-4 h-4 text-emerald-100" />
               <span>Masukkan ke Bab Kurikulum (KSP)</span>
             </button>
 
             <button
               type="button"
               onClick={handleDownloadDocx}
-              className="px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 transition whitespace-nowrap"
+              className="px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-900 text-xs font-semibold flex items-center gap-1.5 transition whitespace-nowrap"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-4 h-4 text-indigo-600" />
               <span>Unduh Laporan (.docx Word)</span>
             </button>
           </div>
         </div>
 
-        <div className="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => handleRefineWithAi()}
               disabled={isRefiningAi}
-              className="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold flex items-center gap-1.5 transition disabled:opacity-60 whitespace-nowrap"
+              className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 font-semibold flex items-center gap-1.5 transition disabled:opacity-60 whitespace-nowrap"
             >
               {isRefiningAi ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -303,55 +305,56 @@ export const UnifiedAnalysisTab: React.FC<UnifiedAnalysisTabProps> = ({
             <button
               type="button"
               onClick={handleCopyFullChapter}
-              className="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold flex items-center gap-1.5 transition whitespace-nowrap"
+              className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium flex items-center gap-1.5 transition whitespace-nowrap"
             >
-              {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-slate-400" />}
               <span>{copied ? 'Tersalin' : 'Salin Naskah Lengkap'}</span>
             </button>
 
             <button
               type="button"
               onClick={handleDownloadTxt}
-              className="px-3 py-2 rounded-lg border border-slate-700 hover:bg-slate-800 text-slate-300 font-semibold flex items-center gap-1.5 transition whitespace-nowrap"
+              className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 font-medium flex items-center gap-1.5 transition whitespace-nowrap"
             >
-              <FileText className="w-3.5 h-3.5" />
+              <FileText className="w-3.5 h-3.5 text-slate-400" />
               <span>Unduh (.txt)</span>
             </button>
           </div>
 
           <span className="text-slate-400 text-[11px]">
-            Merangkum 8 SNP + Rapor Pendidikan + Akar Masalah PBD + SOAR &amp; SWOT dalam satu laporan
+            8 SNP + Rapor Pendidikan + Akar Masalah + SOAR &amp; SWOT
           </span>
         </div>
 
         {statusNotice && (
-          <div className="p-3 rounded-xl bg-emerald-950/70 border border-emerald-700 text-emerald-200 text-xs flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>{statusNotice}</span>
           </div>
         )}
+        </div>
       </div>
 
       {/* Main Formal Report Card Ready for School Curriculum Chapter */}
-      <article className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-8 space-y-6">
-        <header className="pb-4 border-b border-slate-200 space-y-1">
+      <article className="bg-white/95 backdrop-blur-md rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15 p-5 sm:p-7 space-y-6">
+        <header className="pb-4 border-b border-slate-100 space-y-1">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-            <span className="font-semibold text-indigo-700 flex items-center gap-1.5">
-              <BookOpen className="w-3.5 h-3.5" />
-              Naskah Laporan Analisis Mutu (Siap Dimasukkan ke Bab I Kurikulum Sekolah / KSP)
+            <span className="font-semibold text-slate-700 flex items-center gap-1.5">
+              <BookOpen className="w-3.5 h-3.5 text-indigo-600" />
+              Naskah Siap Masuk Bab I Kurikulum Sekolah (KSP)
             </span>
-            <span className="font-mono">Tahun Ajaran {report.academicYear}</span>
+            <span className="font-mono tabular-nums">TA {report.academicYear}</span>
           </div>
-          <h3 className="text-lg sm:text-xl font-bold text-slate-900">
+          <h3 className="text-lg font-bold text-slate-900">
             {report.chapterTitle}
           </h3>
         </header>
 
-        <div className="space-y-6">
+        <div className="divide-y divide-slate-100 space-y-6">
           {report.sections.map((section) => (
             <section
               key={section.id}
-              className="rounded-xl border border-slate-200 p-4 sm:p-5 space-y-3 bg-slate-50/40"
+              className="pt-5 first:pt-0 space-y-3"
             >
               <h4 className="text-sm sm:text-base font-bold text-slate-900">
                 {section.numberLabel} {section.title}
@@ -363,9 +366,9 @@ export const UnifiedAnalysisTab: React.FC<UnifiedAnalysisTabProps> = ({
                 ))}
               </div>
 
-              <div className="pt-2 border-t border-slate-200/80">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-                  Poin Kunci untuk Pembahasan Kurikulum:
+              <div className="bg-slate-50 rounded-xl p-3.5 border border-slate-200/70">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                  Poin Kunci untuk Bab Kurikulum
                 </p>
                 <ul className="space-y-1.5 text-xs text-slate-700">
                   {section.keyHighlights.map((hl, idx) => (
@@ -386,7 +389,7 @@ export const UnifiedAnalysisTab: React.FC<UnifiedAnalysisTabProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="text-sm font-bold text-indigo-950 flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4 text-indigo-600" />
-                <span>Catatan Penajaman Narasi AI Pengawas (Siap Disalin ke KSP)</span>
+                <span>Catatan Penajaman Narasi AI Pengawas</span>
               </h4>
               <span className="text-[11px] font-mono text-indigo-700">{aiModelLabel}</span>
             </div>
@@ -397,11 +400,11 @@ export const UnifiedAnalysisTab: React.FC<UnifiedAnalysisTabProps> = ({
         )}
 
         {/* Next Workflow Links */}
-        <footer className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <footer className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={handleApplyToKurikulum}
-            className="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-bold flex items-center gap-1.5 transition whitespace-nowrap"
+            className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-indigo-600/20 transition whitespace-nowrap"
           >
             <span>Lanjut ke 4. Kurikulum Sekolah (KSP)</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -411,14 +414,14 @@ export const UnifiedAnalysisTab: React.FC<UnifiedAnalysisTabProps> = ({
             <button
               type="button"
               onClick={onOpenRktGenerator}
-              className="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition whitespace-nowrap"
+              className="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition whitespace-nowrap"
             >
               Buka Generator RKT
             </button>
             <button
               type="button"
               onClick={onOpenOfficialRktOutput}
-              className="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition whitespace-nowrap"
+              className="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition whitespace-nowrap"
             >
               Output RKT (9 Kolom)
             </button>

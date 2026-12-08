@@ -247,7 +247,8 @@ export function calculateSchoolBudgetAdjustment(params: BudgetAdjustmentParams):
  */
 export function validateRaporUpload(
   uploadedNpsn: string,
-  indicatorsCount: number
+  indicatorsCount: number,
+  minIndicators: number = 5
 ): { isValid: boolean; error?: string } {
   const cleanNpsn = uploadedNpsn.trim();
   if (!/^\d{8}$/.test(cleanNpsn)) {
@@ -256,10 +257,13 @@ export function validateRaporUpload(
       error: `NPSN pada berkas ("${uploadedNpsn || '-'}") harus berupa 8 digit angka yang valid.`,
     };
   }
-  if (indicatorsCount < 5) {
+  if (indicatorsCount < minIndicators) {
     return {
       isValid: false,
-      error: 'Berkas Rapor Pendidikan tidak lengkap atau kurang dari 5 indikator prioritas SPM.',
+      error:
+        minIndicators >= 5
+          ? 'Berkas Rapor Pendidikan tidak lengkap atau kurang dari 5 indikator prioritas SPM.'
+          : 'Berkas belum mengandung poin/indikator Rapor Pendidikan yang dapat dibaca.',
     };
   }
   return { isValid: true };
@@ -280,13 +284,677 @@ export interface ExtractedRaporIndicatorRow {
   code: string;
   name?: string;
   score: number;
+  previousScore?: number | null;
   delta?: string;
+  label?: 'Baik' | 'Sedang' | 'Kurang';
+  sourceLabel?: string;
+  definition?: string;
+  sheetName?: string;
+  rowNumber?: number;
+  isSubIndicator?: boolean;
+  dimensionName?: string;
+  extraDetails?: Record<string, string>;
 }
 
-const KNOWN_RAPOR_CODES = ['A.1', 'A.2', 'A.3', 'D.1', 'D.4', 'D.8', 'D.10', 'E.2'];
+export interface ParsedSheetInput {
+  sheetName: string;
+  rows: unknown[][];
+}
+
+function compareRaporCodesNatural(a: string, b: string): number {
+  const parseParts = (code: string) => {
+    const match = code.trim().toUpperCase().match(/^([A-Z]+)\.(.+)$/);
+    if (!match) return { letter: code.toUpperCase(), nums: [9999] };
+    const nums = match[2].split('.').map((part) => {
+      const n = Number(part);
+      return Number.isNaN(n) ? 9999 : n;
+    });
+    return { letter: match[1], nums };
+  };
+  const pa = parseParts(a);
+  const pb = parseParts(b);
+  if (pa.letter !== pb.letter) {
+    const letterCmp = pa.letter.localeCompare(pb.letter);
+    if (letterCmp !== 0) return letterCmp;
+  }
+  const maxLen = Math.max(pa.nums.length, pb.nums.length);
+  for (let i = 0; i < maxLen; i++) {
+    const na = pa.nums[i] ?? -1; // Main indicator A.1 (-1) precedes A.1.1 (1)
+    const nb = pb.nums[i] ?? -1;
+    if (na !== nb) return na - nb;
+  }
+  return a.localeCompare(b);
+}
+
+function roundUpTo4(val: number): number {
+  return Math.round(val * 10000) / 10000;
+}
+
+function parseExactScoreValue(raw: string, allowEmbedded: boolean = false): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed || /^[-–—]+$/.test(trimmed) || /^(n\/a|na|null|tidak ada|belum ada)$/i.test(trimmed)) {
+    return null;
+  }
+  // Never confuse explicit delta (+/- or Naik/Turun) with a 0-100 score
+  if (/^[+-]\s*\d/.test(trimmed) || /^(naik|turun|tetap)\b/i.test(trimmed)) {
+    return null;
+  }
+
+  let candidate = trimmed.replace(/%/g, '').trim();
+  if (allowEmbedded && !/^\d/.test(candidate)) {
+    const embedded = candidate.match(/(\d{1,3}(?:[.,]\d+)?)/);
+    if (!embedded) return null;
+    candidate = embedded[1];
+  } else if (allowEmbedded && /\s/.test(candidate)) {
+    const leading = candidate.match(/^(\d{1,3}(?:[.,]\d+)?)/);
+    if (leading) candidate = leading[1];
+  }
+
+  // Handle decimal comma (e.g. "84,62") cleanly
+  if (/^\d{1,3},\d+$/.test(candidate)) {
+    candidate = candidate.replace(',', '.');
+  }
+  if (!/^\d{1,3}(?:\.\d+)?$/.test(candidate)) {
+    return null;
+  }
+
+  const num = Number(candidate);
+  if (Number.isNaN(num) || num < 0 || num > 100) return null;
+  return roundUpTo4(num);
+}
+
+function parseDeltaDisplay(raw: string): string | undefined {
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  if (/^(tetap|stabil|tidak berubah|0(?:[.,]0+)?%?)$/i.test(trimmed)) {
+    return '0';
+  }
+  const naikMatch = trimmed.match(/naik\s*([0-9]+(?:[.,][0-9]+)?)/i);
+  if (naikMatch) {
+    return `+${naikMatch[1].replace(',', '.')}`;
+  }
+  const turunMatch = trimmed.match(/turun\s*([0-9]+(?:[.,][0-9]+)?)/i);
+  if (turunMatch) {
+    return `-${turunMatch[1].replace(',', '.')}`;
+  }
+  const signedMatch = trimmed.match(/^([+-])\s*(\d+(?:[.,]\d+)?)\s*%?$/);
+  if (signedMatch) {
+    return `${signedMatch[1]}${signedMatch[2].replace(',', '.')}`;
+  }
+  const unsignedDelta = trimmed.match(/^(\d+(?:[.,]\d+)?)\s*%?$/);
+  if (unsignedDelta) {
+    const val = Number(unsignedDelta[1].replace(',', '.'));
+    if (!Number.isNaN(val) && Math.abs(val) <= 100) {
+      return val > 0 ? `+${unsignedDelta[1].replace(',', '.')}` : unsignedDelta[1].replace(',', '.');
+    }
+  }
+  return undefined;
+}
+
+function normalizeSourceCategoryLabel(raw: string): 'Baik' | 'Sedang' | 'Kurang' | undefined {
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  const lower = trimmed.toLowerCase();
+  if (/(tidak\s+baik|jauh\s+di\s+bawah|perlu\s+intervensi|\bkurang\b|\brendah\b|\brawan\b)/i.test(lower)) {
+    return 'Kurang';
+  }
+  if (/(di\s+bawah\s+kompetensi|\bsedang\b|\bcukup\b|perlu\s+pembenahan|perlu\s+peningkatan|\bberkembang\b|\bmerintis\b)/i.test(lower)) {
+    return 'Sedang';
+  }
+  if (/(sangat\s+baik|\bbaik\b|di\s+atas\s+kompetensi|mencapai\s+kompetensi|\bmembudaya\b|\baman\b|berkebinekaan|\btinggi\b)/i.test(lower)) {
+    return 'Baik';
+  }
+  return undefined;
+}
+
+interface DetectedSheetColumns {
+  headers: string[];
+  codeCol?: number;
+  nameCol?: number;
+  dimensionCol?: number;
+  scoreCol?: number;
+  prevScoreCol?: number;
+  deltaCol?: number;
+  labelCol?: number;
+  definitionCol?: number;
+}
+
+function detectSheetColumnHeaders(cells: string[]): DetectedSheetColumns | null {
+  const normalized = cells.map((c) => c.toLowerCase().replace(/\s+/g, ' ').trim());
+
+  // Header row must not contain an actual indicator code like A.1
+  if (normalized.some((c) => /^[a-e]\.\d+(?:\.\d+){0,2}$/i.test(c))) {
+    return null;
+  }
+
+  let codeCol: number | undefined;
+  let nameCol: number | undefined;
+  let dimensionCol: number | undefined;
+  let deltaCol: number | undefined;
+  let labelCol: number | undefined;
+  let definitionCol: number | undefined;
+
+  const scoreCandidates: { idx: number; year: number; isCurrent: boolean; isPrevious: boolean }[] = [];
+
+  for (let i = 0; i < normalized.length; i++) {
+    const h = normalized[i];
+    if (!h) continue;
+
+    if (
+      codeCol === undefined &&
+      /^(kode(\s+indikator)?|nomor\s+indikator|no\.?\s*indikator|id\s+indikator|kd\s+indikator)$/.test(h)
+    ) {
+      codeCol = i;
+      continue;
+    }
+
+    if (
+      dimensionCol === undefined &&
+      /^(dimensi|nama\s+dimensi|standar)$/.test(h)
+    ) {
+      dimensionCol = i;
+      continue;
+    }
+
+    if (
+      nameCol === undefined &&
+      /(nama\s+indikator|sub[\s-]?indikator|^indikator$|^aspek$|^komponen$|indikator\s+rapor)/.test(h) &&
+      !/nomor\s+indikator|kode\s+indikator|peringkat|rekomendasi|definisi/.test(h)
+    ) {
+      nameCol = i;
+      continue;
+    }
+
+    if (
+      definitionCol === undefined &&
+      /(definisi|deskripsi|penjelasan|keterangan|uraian|makna\s+capaian)/.test(h)
+    ) {
+      definitionCol = i;
+      continue;
+    }
+
+    if (
+      deltaCol === undefined &&
+      /(perubahan|selisih|\bdelta\b|kenaikan|penurunan|\btren\b)/.test(h)
+    ) {
+      deltaCol = i;
+      continue;
+    }
+
+    if (
+      labelCol === undefined &&
+      /^(capaian|kategori(\s+capaian)?|label(\s+capaian)?|predikat|status\s+capaian|tingkat\s+capaian)$/.test(h)
+    ) {
+      labelCol = i;
+      continue;
+    }
+
+    // Score / Nilai columns (disambiguating current year vs previous year)
+    if (/(skor|nilai|capaian\s*\(%?\)|indeks)/.test(h) && !/perubahan|selisih|delta|target|peringkat|kkm/.test(h)) {
+      const yearMatch = h.match(/\b(20\d{2})\b/);
+      const year = yearMatch ? Number(yearMatch[1]) : 0;
+      const isPrevious = /(tahun\s+lalu|sebelumnya|\blalu\b|awal|dasar)/.test(h);
+      const isCurrent = /(tahun\s+ini|saat\s+ini|terbaru|sekarang|akhir)/.test(h);
+      scoreCandidates.push({ idx: i, year, isCurrent, isPrevious });
+      continue;
+    }
+  }
+
+  let scoreCol: number | undefined;
+  let prevScoreCol: number | undefined;
+
+  if (scoreCandidates.length > 0) {
+    const explicitPrev = scoreCandidates.find((c) => c.isPrevious);
+    if (explicitPrev) {
+      prevScoreCol = explicitPrev.idx;
+    }
+    const nonPrev = scoreCandidates.filter((c) => !c.isPrevious);
+    if (nonPrev.length > 0) {
+      nonPrev.sort((a, b) => {
+        if (a.isCurrent !== b.isCurrent) return a.isCurrent ? -1 : 1;
+        return b.year - a.year;
+      });
+      scoreCol = nonPrev[0].idx;
+      if (prevScoreCol === undefined && nonPrev.length > 1) {
+        prevScoreCol = nonPrev[nonPrev.length - 1].idx;
+      }
+    } else if (explicitPrev) {
+      // Edge case: only previous column labeled
+      scoreCol = undefined;
+    }
+  }
+
+  const matchedCount = [
+    codeCol,
+    nameCol,
+    dimensionCol,
+    scoreCol,
+    prevScoreCol,
+    deltaCol,
+    labelCol,
+    definitionCol,
+  ].filter((x) => x !== undefined).length;
+
+  const hasSubject = codeCol !== undefined || nameCol !== undefined || dimensionCol !== undefined;
+  const hasMetric = scoreCol !== undefined || prevScoreCol !== undefined || labelCol !== undefined;
+
+  if (matchedCount >= 2 && hasSubject && hasMetric) {
+    return {
+      headers: cells.map((c) => c.trim()),
+      codeCol,
+      nameCol,
+      dimensionCol,
+      scoreCol,
+      prevScoreCol,
+      deltaCol,
+      labelCol,
+      definitionCol,
+    };
+  }
+
+  return null;
+}
+
+function getSheetPriorityWeight(sheetName?: string): number {
+  if (!sheetName) return 1;
+  const lower = sheetName.toLowerCase();
+  if (/laporan\s*rapor|2\.\s*laporan|detail\s*indikator|capaian\s*rapor/.test(lower)) return 4;
+  if (/rapor|indikator|capaian|peta\s*mutu/.test(lower)) return 3;
+  if (/ringkasan|overview|prioritas/.test(lower)) return 2;
+  if (/panduan|rekomendasi|arkas|benahi|lembar\s*kerja/.test(lower)) return 1;
+  return 2;
+}
+
+function mergeExtractedIndicator(
+  existing: ExtractedRaporIndicatorRow | undefined,
+  incoming: ExtractedRaporIndicatorRow
+): ExtractedRaporIndicatorRow {
+  if (!existing) return incoming;
+
+  const existingWeight = getSheetPriorityWeight(existing.sheetName);
+  const incomingWeight = getSheetPriorityWeight(incoming.sheetName);
+
+  const existingPrecision = (String(existing.score).split('.')[1] || '').length;
+  const incomingPrecision = (String(incoming.score).split('.')[1] || '').length;
+
+  const preferIncomingScore =
+    incomingWeight > existingWeight ||
+    (incomingWeight === existingWeight && incomingPrecision > existingPrecision);
+
+  const mergedExtra = {
+    ...(existing.extraDetails || {}),
+    ...(incoming.extraDetails || {}),
+  };
+
+  return {
+    code: existing.code,
+    name:
+      (incoming.name && (!existing.name || (incomingWeight >= existingWeight && incoming.name.length > existing.name.length)))
+        ? incoming.name
+        : existing.name || incoming.name,
+    score: preferIncomingScore ? incoming.score : existing.score,
+    previousScore:
+      preferIncomingScore
+        ? incoming.previousScore ?? existing.previousScore
+        : existing.previousScore ?? incoming.previousScore,
+    delta: preferIncomingScore ? incoming.delta || existing.delta : existing.delta || incoming.delta,
+    label: preferIncomingScore ? incoming.label || existing.label : existing.label || incoming.label,
+    sourceLabel:
+      preferIncomingScore
+        ? incoming.sourceLabel || existing.sourceLabel
+        : existing.sourceLabel || incoming.sourceLabel,
+    definition:
+      (incoming.definition && (!existing.definition || incoming.definition.length > existing.definition.length))
+        ? incoming.definition
+        : existing.definition || incoming.definition,
+    sheetName: preferIncomingScore ? incoming.sheetName || existing.sheetName : existing.sheetName || incoming.sheetName,
+    rowNumber: preferIncomingScore ? incoming.rowNumber ?? existing.rowNumber : existing.rowNumber ?? incoming.rowNumber,
+    isSubIndicator: existing.isSubIndicator ?? incoming.isSubIndicator,
+    dimensionName: existing.dimensionName || incoming.dimensionName,
+    extraDetails: Object.keys(mergedExtra).length > 0 ? mergedExtra : undefined,
+  };
+}
+
+function extractCodeAndInlineName(cellText: string): { code: string; inlineName?: string } | null {
+  const trimmed = cellText.trim();
+  if (!trimmed) return null;
+
+  // Exact code cell like "A.1" or "A.1.1" or "D.10.2"
+  const exactMatch = trimmed.match(/^([A-E]\.\d+(?:\.\d+){0,2})$/i);
+  if (exactMatch) {
+    return { code: exactMatch[1].toUpperCase() };
+  }
+
+  // Code prefix inside name cell: "A.1 Kemampuan Literasi" or "A.1.1 - Kompetensi membaca"
+  const prefixMatch = trimmed.match(/^([A-E]\.\d+(?:\.\d+){0,2})\s*[-–:.)]?\s+([A-Za-z].{2,})$/i);
+  if (prefixMatch) {
+    return {
+      code: prefixMatch[1].toUpperCase(),
+      inlineName: prefixMatch[2].trim(),
+    };
+  }
+
+  // Standalone code embedded cleanly inside text
+  const embeddedMatch = trimmed.match(/(?:^|[\s([\-:])([A-E]\.\d+(?:\.\d+){0,2})(?=$|[\s)\],:;.\-])/i);
+  if (embeddedMatch) {
+    return { code: embeddedMatch[1].toUpperCase() };
+  }
+
+  return null;
+}
 
 /**
- * Extracts school metadata and Rapor Pendidikan indicator scores from parsed tabular sheet rows.
+ * Extracts school metadata and ALL Rapor Pendidikan indicators & sub-indicators across named worksheets.
+ */
+export function parseRaporWorkbookSheets(
+  sheets: ParsedSheetInput[],
+  filename: string = ''
+): {
+  schoolInfo: ExtractedRaporSchoolInfo;
+  indicators: ExtractedRaporIndicatorRow[];
+} {
+  const schoolInfo: ExtractedRaporSchoolInfo = {};
+  const indicatorMap = new Map<string, ExtractedRaporIndicatorRow>();
+  let syntheticSeq = 1;
+
+  // Filename hint for 8-digit NPSN
+  const npsnFilenameMatch = filename.match(/(?:^|\D)(\d{8})(?:\D|$)/);
+  if (npsnFilenameMatch) {
+    schoolInfo.npsn = npsnFilenameMatch[1];
+  }
+
+  for (const sheet of sheets) {
+    const rows = Array.isArray(sheet.rows) ? sheet.rows : [];
+    let activeCols: DetectedSheetColumns | null = null;
+    let currentDimension: string | undefined;
+
+    for (let rowIdx = 0; rowIdx < rows.length; rowIdx++) {
+      const row = rows[rowIdx];
+      if (!Array.isArray(row) || row.length === 0) continue;
+      const cells = row.map((c) => (c === null || c === undefined ? '' : String(c).trim()));
+      if (!cells.some((c) => c !== '')) continue;
+      const joined = cells.join(' ');
+
+      // 1. Check school metadata pairs in rows (skipping empty or ":" / "-" separator cells)
+      for (let i = 0; i < cells.length; i++) {
+        const cellLower = cells[i].toLowerCase().replace(/[:\-]+$/g, '').trim();
+        let nextVal = '';
+        for (let k = i + 1; k < cells.length; k++) {
+          const candidate = cells[k].trim();
+          if (candidate && candidate !== ':' && candidate !== '-') {
+            nextVal = candidate;
+            break;
+          }
+        }
+
+        if ((!schoolInfo.npsn || npsnFilenameMatch?.[1] === schoolInfo.npsn) && (cellLower === 'npsn' || cellLower.startsWith('npsn'))) {
+          const inlineMatch = cells[i].match(/\b(\d{8})\b/) || nextVal.match(/\b(\d{8})\b/);
+          if (inlineMatch) schoolInfo.npsn = inlineMatch[1];
+        }
+
+        if (
+          !schoolInfo.name &&
+          (cellLower === 'nama sekolah' ||
+            cellLower === 'nama satuan pendidikan' ||
+            cellLower === 'nama satuan' ||
+            cellLower === 'satuan pendidikan' ||
+            cellLower === 'sekolah') &&
+          nextVal
+        ) {
+          schoolInfo.name = nextVal.toUpperCase();
+        }
+
+        if (!schoolInfo.level && (cellLower === 'jenjang' || cellLower === 'bentuk pendidikan') && nextVal) {
+          schoolInfo.level = nextVal.toUpperCase();
+        }
+
+        if (!schoolInfo.status && (cellLower === 'status' || cellLower === 'status sekolah') && nextVal) {
+          if (/swasta/i.test(nextVal)) schoolInfo.status = 'Swasta';
+          else if (/negeri/i.test(nextVal)) schoolInfo.status = 'Negeri';
+        }
+
+        if (!schoolInfo.district && (cellLower === 'kecamatan' || cellLower === 'kec.' || cellLower === 'kec') && nextVal) {
+          schoolInfo.district = nextVal;
+        }
+
+        if (
+          !schoolInfo.city &&
+          (cellLower === 'kabupaten/kota' || cellLower === 'kab/kota' || cellLower === 'kota/kabupaten' || cellLower === 'kota' || cellLower === 'kabupaten') &&
+          nextVal
+        ) {
+          schoolInfo.city = nextVal;
+        }
+
+        if (!schoolInfo.province && cellLower === 'provinsi' && nextVal) {
+          schoolInfo.province = nextVal;
+        }
+
+        if (!schoolInfo.address && (cellLower === 'alamat' || cellLower === 'alamat sekolah') && nextVal) {
+          schoolInfo.address = nextVal;
+        }
+      }
+
+      if (!schoolInfo.npsn) {
+        const npsnMatch = joined.match(/NPSN\s*[:\-]?\s*(\d{8})/i);
+        if (npsnMatch) schoolInfo.npsn = npsnMatch[1];
+      }
+
+      // 2. Track active section dimension heading if a single cell starts with "Dimensi A." etc.
+      const dimHeaderMatch = joined.match(/^(?:Dimensi\s+)?([A-E])\.\s+([A-Za-z][^\d]{4,})$/i);
+      if (dimHeaderMatch && cells.filter(Boolean).length <= 2) {
+        currentDimension = `${dimHeaderMatch[1].toUpperCase()}. ${dimHeaderMatch[2].trim()}`;
+      }
+
+      // 3. Detect column header row inside this sheet
+      const maybeCols = detectSheetColumnHeaders(cells);
+      if (maybeCols) {
+        activeCols = maybeCols;
+        continue;
+      }
+
+      // 4. Extract indicator row (explicit code OR header-mapped row)
+      let extractedCode: string | null = null;
+      let codeCellIndex = -1;
+      let inlineName: string | undefined;
+
+      if (activeCols?.codeCol !== undefined && cells[activeCols.codeCol]) {
+        const parsedFromCodeCol = extractCodeAndInlineName(cells[activeCols.codeCol]);
+        if (parsedFromCodeCol) {
+          extractedCode = parsedFromCodeCol.code;
+          inlineName = parsedFromCodeCol.inlineName;
+          codeCellIndex = activeCols.codeCol;
+        }
+      }
+
+      if (!extractedCode) {
+        for (let i = 0; i < cells.length; i++) {
+          const parsed = extractCodeAndInlineName(cells[i]);
+          if (parsed) {
+            extractedCode = parsed.code;
+            inlineName = parsed.inlineName;
+            codeCellIndex = i;
+            break;
+          }
+        }
+      }
+
+      // Header-mapped row extraction
+      if (activeCols && (extractedCode || (activeCols.nameCol !== undefined && activeCols.scoreCol !== undefined))) {
+        const mappedName =
+          (activeCols.nameCol !== undefined ? cells[activeCols.nameCol] : '') ||
+          inlineName ||
+          (activeCols.dimensionCol !== undefined ? cells[activeCols.dimensionCol] : '');
+
+        const rawScoreCell = activeCols.scoreCol !== undefined ? cells[activeCols.scoreCol] : '';
+        let foundScore = rawScoreCell ? parseExactScoreValue(rawScoreCell, true) : null;
+
+        // If header exists but row uses inline fallback scan (e.g. mixed table layout)
+        if (foundScore === null && extractedCode && codeCellIndex >= 0) {
+          for (let j = codeCellIndex + 1; j < cells.length; j++) {
+            if (j === activeCols.prevScoreCol || j === activeCols.deltaCol) continue;
+            const candidate = parseExactScoreValue(cells[j], false);
+            if (candidate !== null) {
+              foundScore = candidate;
+              break;
+            }
+          }
+        }
+
+        if (foundScore !== null) {
+          const finalName = mappedName.trim();
+          // If no explicit code exists, ensure it's a genuine indicator row, not a summary/total line
+          if (!extractedCode) {
+            if (
+              !finalName ||
+              finalName.length < 3 ||
+              /^(total|jumlah|rata-rata|rata|catatan|sumber|keterangan|no\.?)$/i.test(finalName)
+            ) {
+              continue;
+            }
+            extractedCode = `P.${syntheticSeq}`;
+            syntheticSeq += 1;
+          }
+
+          const rawPrev = activeCols.prevScoreCol !== undefined ? cells[activeCols.prevScoreCol] : '';
+          const previousScore = rawPrev ? parseExactScoreValue(rawPrev, true) : null;
+
+          const rawDelta = activeCols.deltaCol !== undefined ? cells[activeCols.deltaCol] : '';
+          const delta = rawDelta ? parseDeltaDisplay(rawDelta) : undefined;
+
+          const rawSourceLabel = activeCols.labelCol !== undefined ? cells[activeCols.labelCol] : '';
+          const normalizedLabel = rawSourceLabel ? normalizeSourceCategoryLabel(rawSourceLabel) : undefined;
+
+          const rawDefinition = activeCols.definitionCol !== undefined ? cells[activeCols.definitionCol] : '';
+          const dimText =
+            (activeCols.dimensionCol !== undefined ? cells[activeCols.dimensionCol] : '') || currentDimension;
+
+          // Capture extra informational columns verbatim without losing anything in the file
+          const claimedCols = new Set<number>(
+            [
+              activeCols.codeCol,
+              activeCols.nameCol,
+              activeCols.dimensionCol,
+              activeCols.scoreCol,
+              activeCols.prevScoreCol,
+              activeCols.deltaCol,
+              activeCols.labelCol,
+              activeCols.definitionCol,
+            ].filter((x): x is number => x !== undefined)
+          );
+          const extraDetails: Record<string, string> = {};
+          for (let colIdx = 0; colIdx < activeCols.headers.length; colIdx++) {
+            if (claimedCols.has(colIdx)) continue;
+            const headerLabel = activeCols.headers[colIdx];
+            const cellVal = cells[colIdx];
+            if (!headerLabel || !cellVal || /^(no\.?|nomor)$/i.test(headerLabel)) continue;
+            extraDetails[headerLabel] = cellVal;
+          }
+
+          const isSubIndicator = /^[A-E]\.\d+\.\d+/i.test(extractedCode);
+
+          const candidateRow: ExtractedRaporIndicatorRow = {
+            code: extractedCode,
+            name: finalName || undefined,
+            score: foundScore,
+            previousScore,
+            delta,
+            label: normalizedLabel,
+            sourceLabel: rawSourceLabel || undefined,
+            definition: rawDefinition || undefined,
+            sheetName: sheet.sheetName,
+            rowNumber: rowIdx + 1,
+            isSubIndicator,
+            dimensionName: dimText || undefined,
+            extraDetails: Object.keys(extraDetails).length > 0 ? extraDetails : undefined,
+          };
+
+          indicatorMap.set(
+            extractedCode,
+            mergeExtractedIndicator(indicatorMap.get(extractedCode), candidateRow)
+          );
+          continue;
+        }
+      }
+
+      // 5. Fallback scan (headerless tables where code like A.1 / A.1.1 / C.1 / D.1.2 appears inline)
+      if (extractedCode && codeCellIndex >= 0) {
+        let foundScore: number | null = null;
+        let foundName: string | undefined = inlineName;
+        let foundDelta: string | undefined;
+        let foundSourceLabel: string | undefined;
+        let foundLabel: 'Baik' | 'Sedang' | 'Kurang' | undefined;
+        let foundDefinition: string | undefined;
+        let foundPrevScore: number | null = null;
+
+        for (let j = codeCellIndex + 1; j < cells.length; j++) {
+          const val = cells[j];
+          if (!val) continue;
+
+          const parsedDelta = parseDeltaDisplay(val);
+          if (/^[+-]\s*\d|^(naik|turun|tetap)\b/i.test(val) && parsedDelta && !foundDelta) {
+            foundDelta = parsedDelta;
+            continue;
+          }
+
+          const parsedNum = parseExactScoreValue(val, false);
+          if (parsedNum !== null) {
+            if (foundScore === null) {
+              foundScore = parsedNum;
+            } else if (foundPrevScore === null) {
+              foundPrevScore = parsedNum;
+            }
+            continue;
+          }
+
+          const maybeCat = normalizeSourceCategoryLabel(val);
+          if (maybeCat && !foundSourceLabel && val.length <= 45) {
+            foundSourceLabel = val;
+            foundLabel = maybeCat;
+            continue;
+          }
+
+          if (!foundName && val.length >= 3 && Number.isNaN(Number(val.replace(',', '.')))) {
+            foundName = val;
+          } else if (foundName && !foundDefinition && val.length > 20) {
+            foundDefinition = val;
+          }
+        }
+
+        if (foundScore !== null) {
+          const isSubIndicator = /^[A-E]\.\d+\.\d+/i.test(extractedCode);
+          const candidateRow: ExtractedRaporIndicatorRow = {
+            code: extractedCode,
+            name: foundName,
+            score: foundScore,
+            previousScore: foundPrevScore,
+            delta: foundDelta,
+            label: foundLabel,
+            sourceLabel: foundSourceLabel,
+            definition: foundDefinition,
+            sheetName: sheet.sheetName,
+            rowNumber: rowIdx + 1,
+            isSubIndicator,
+            dimensionName: currentDimension,
+          };
+
+          indicatorMap.set(
+            extractedCode,
+            mergeExtractedIndicator(indicatorMap.get(extractedCode), candidateRow)
+          );
+        }
+      }
+    }
+  }
+
+  const indicators = Array.from(indicatorMap.values()).sort((a, b) =>
+    compareRaporCodesNatural(a.code, b.code)
+  );
+
+  return { schoolInfo, indicators };
+}
+
+/**
+ * Extracts school metadata and ALL Rapor Pendidikan indicators from parsed flat rows.
  */
 export function parseRaporSheetRows(
   rows: unknown[][],
@@ -295,128 +963,7 @@ export function parseRaporSheetRows(
   schoolInfo: ExtractedRaporSchoolInfo;
   indicators: ExtractedRaporIndicatorRow[];
 } {
-  const schoolInfo: ExtractedRaporSchoolInfo = {};
-  const indicatorMap = new Map<string, ExtractedRaporIndicatorRow>();
-
-  // 1. Try filename hints for 8-digit NPSN (handles underscores like Rapor_20536900.xlsx)
-  const npsnFilenameMatch = filename.match(/(?:^|\D)(\d{8})(?:\D|$)/);
-  if (npsnFilenameMatch) {
-    schoolInfo.npsn = npsnFilenameMatch[1];
-  }
-
-  for (const row of rows) {
-    if (!Array.isArray(row) || row.length === 0) continue;
-    const cells = row.map((c) => (c === null || c === undefined ? '' : String(c).trim()));
-    const joined = cells.join(' ');
-
-    // Check school metadata pairs in rows (skipping empty or ":" / "-" separator cells)
-    for (let i = 0; i < cells.length; i++) {
-      const cellLower = cells[i].toLowerCase().replace(/[:\-]+$/g, '').trim();
-      let nextVal = '';
-      for (let k = i + 1; k < cells.length; k++) {
-        const candidate = cells[k].trim();
-        if (candidate && candidate !== ':' && candidate !== '-') {
-          nextVal = candidate;
-          break;
-        }
-      }
-
-      if (!schoolInfo.npsn && (cellLower === 'npsn' || cellLower.startsWith('npsn'))) {
-        const inlineMatch = cells[i].match(/\b(\d{8})\b/) || nextVal.match(/\b(\d{8})\b/);
-        if (inlineMatch) schoolInfo.npsn = inlineMatch[1];
-      }
-
-      if (
-        !schoolInfo.name &&
-        (cellLower === 'nama sekolah' ||
-          cellLower === 'nama satuan pendidikan' ||
-          cellLower === 'nama satuan' ||
-          cellLower === 'satuan pendidikan' ||
-          cellLower === 'sekolah') &&
-        nextVal
-      ) {
-        schoolInfo.name = nextVal.toUpperCase();
-      }
-
-      if (!schoolInfo.level && (cellLower === 'jenjang' || cellLower === 'bentuk pendidikan') && nextVal) {
-        schoolInfo.level = nextVal.toUpperCase();
-      }
-
-      if (!schoolInfo.status && cellLower === 'status' && nextVal) {
-        if (/swasta/i.test(nextVal)) schoolInfo.status = 'Swasta';
-        else if (/negeri/i.test(nextVal)) schoolInfo.status = 'Negeri';
-      }
-
-      if (!schoolInfo.district && (cellLower === 'kecamatan' || cellLower === 'kec.') && nextVal) {
-        schoolInfo.district = nextVal;
-      }
-
-      if (
-        !schoolInfo.city &&
-        (cellLower === 'kabupaten/kota' || cellLower === 'kab/kota' || cellLower === 'kota' || cellLower === 'kabupaten') &&
-        nextVal
-      ) {
-        schoolInfo.city = nextVal;
-      }
-
-      if (!schoolInfo.province && cellLower === 'provinsi' && nextVal) {
-        schoolInfo.province = nextVal;
-      }
-
-      if (!schoolInfo.address && cellLower === 'alamat' && nextVal) {
-        schoolInfo.address = nextVal;
-      }
-    }
-
-    // Also detect any standalone 8-digit NPSN if label wasn't exact
-    if (!schoolInfo.npsn) {
-      const npsnMatch = joined.match(/NPSN\s*[:\-]?\s*(\d{8})/i);
-      if (npsnMatch) schoolInfo.npsn = npsnMatch[1];
-    }
-
-    // Check indicator codes (A.1, A.2, A.3, D.1, D.4, D.8, D.10, E.2)
-    for (let i = 0; i < cells.length; i++) {
-      const codeMatch = cells[i].match(/\b(A\.1|A\.2|A\.3|D\.1|D\.4|D\.8|D\.10|E\.2)\b/i);
-      if (codeMatch) {
-        const code = codeMatch[1].toUpperCase();
-        // Look for a numeric score (0-100) in subsequent cells
-        let foundScore: number | null = null;
-        let foundName: string | undefined;
-        let foundDelta: string | undefined;
-
-        for (let j = i + 1; j < cells.length; j++) {
-          const val = cells[j];
-          if (!val) continue;
-          const normalizedNum = Number(val.replace(',', '.').replace('%', ''));
-          if (!Number.isNaN(normalizedNum) && normalizedNum >= 0 && normalizedNum <= 100 && foundScore === null) {
-            foundScore = Math.round(normalizedNum * 10) / 10;
-          } else if (/^[+-]\d+(\.\d+)?$/.test(val.replace(',', '.')) && !foundDelta) {
-            foundDelta = val.replace(',', '.');
-          } else if (!foundName && val.length > 4 && Number.isNaN(Number(val))) {
-            foundName = val;
-          }
-        }
-
-        if (foundScore !== null && !indicatorMap.has(code)) {
-          indicatorMap.set(code, {
-            code,
-            name: foundName,
-            score: foundScore,
-            delta: foundDelta,
-          });
-        }
-      }
-    }
-  }
-
-  // Sort indicators cleanly in canonical order
-  const indicators = Array.from(indicatorMap.values()).sort((a, b) => {
-    const idxA = KNOWN_RAPOR_CODES.indexOf(a.code);
-    const idxB = KNOWN_RAPOR_CODES.indexOf(b.code);
-    return (idxA === -1 ? 99 : idxA) - (idxB === -1 ? 99 : idxB);
-  });
-
-  return { schoolInfo, indicators };
+  return parseRaporWorkbookSheets([{ sheetName: 'Sheet 1', rows }], filename);
 }
 
 /**
@@ -432,8 +979,13 @@ export function syncSnpScoresFromRapor<
   }
 >(standards: T[], raporIndicators: MinimalRaporIndicator[]): T[] {
   const getScore = (code: string, fallback: number) => {
-    const found = raporIndicators.find((r) => r.code.toUpperCase() === code);
-    return found ? found.score : fallback;
+    const exact = raporIndicators.find((r) => r.code.toUpperCase() === code);
+    if (exact) return exact.score;
+    const children = raporIndicators.filter((r) => r.code.toUpperCase().startsWith(`${code}.`));
+    if (children.length > 0) {
+      return children.reduce((acc, item) => acc + item.score, 0) / children.length;
+    }
+    return fallback;
   };
 
   const a1 = getScore('A.1', 78.4);
@@ -443,6 +995,8 @@ export function syncSnpScoresFromRapor<
   const d4 = getScore('D.4', 88.5);
   const d8 = getScore('D.8', 84.0);
   const d10 = getScore('D.10', 66.5);
+  const c1 = getScore('C.1', d1);
+  const e2 = getScore('E.2', (d4 + d8) / 2);
 
   const round1 = (val: number) => Math.round(Math.min(100, Math.max(0, val)) * 10) / 10;
 
@@ -462,10 +1016,15 @@ export function syncSnpScoresFromRapor<
         nextScore = round1(d1 * 0.5 + a1 * 0.25 + a2 * 0.25);
         break;
       case 'PTK':
-        nextScore = round1(d1 * 0.6 + d10 * 0.4);
+        nextScore = round1(c1 !== d1 ? (d1 * 0.4 + c1 * 0.3 + d10 * 0.3) : (d1 * 0.6 + d10 * 0.4));
         break;
       case 'PENGELOLAAN':
         nextScore = round1((d4 + d8 + d10) / 3);
+        break;
+      case 'PEMBIAYAAN':
+        if (raporIndicators.some((r) => r.code.toUpperCase().startsWith('E.'))) {
+          nextScore = round1(e2);
+        }
         break;
       default:
         break;
@@ -754,26 +1313,46 @@ export function generateRktFromRapor(
   let totalBudget = 0;
   let nonCostCount = 0;
   const timestamp = Date.now();
+  const rktTargetIndicators =
+    indicators.length > 15
+      ? indicators.filter(
+          (ind) =>
+            !/^[A-E]\.\d+\.\d+/i.test(ind.code) ||
+            ind.score < 70 ||
+            ind.label === 'Kurang' ||
+            ind.label === 'Sedang'
+        )
+      : indicators;
+  const activeRktIndicators = rktTargetIndicators.length > 0 ? rktTargetIndicators : indicators;
 
-  for (const ind of indicators) {
-    const blueprint = blueprintMap[ind.code] || {
+  for (const ind of activeRktIndicators) {
+    const baseCodeMatch = ind.code.toUpperCase().match(/^([A-E]\.\d+)/);
+    const baseCode = baseCodeMatch ? baseCodeMatch[1] : ind.code.toUpperCase();
+    const fallbackBlueprint = blueprintMap[baseCode] || {
       rootCause: `Analisis indikator ${ind.name} menunjukkan perlunya peningkatan strategi pengelolaan dan pembelajaran.`,
       programName: `Peningkatan Kualitas dan Ketercapaian Indikator ${ind.name}`,
       activityName: `Workshop Penyusunan Program Pembenahan Indikator ${ind.code}`,
       arkasCode: ind.score < 70 ? '04.06.05' : 'NON-ARKAS',
       targetIndicator: `Peningkatan capaian indikator ${ind.code} minimal +3.0 poin pada evaluasi berikutnya.`,
       defaultBudget: ind.score < 70 ? 3000000 : 0,
-      defaultSource: ind.score < 70 ? 'BOS Reguler' : 'Non-Biaya',
+      defaultSource: ind.score < 70 ? ('BOS Reguler' as const) : ('Non-Biaya' as const),
       isNonArkas: ind.score >= 70,
-      timeline: ['TW1', 'TW2', 'TW3', 'TW4'],
+      timeline: ['TW1', 'TW2', 'TW3', 'TW4'] as ('TW1' | 'TW2' | 'TW3' | 'TW4')[],
       pic: 'Tim Pengembang Kurikulum',
     };
+    const blueprint = blueprintMap[ind.code] || (ind.code !== baseCode
+      ? {
+          ...fallbackBlueprint,
+          programName: `Penguatan Sub-Indikator ${ind.code}: ${ind.name}`,
+          activityName: `Tindak Lanjut Peningkatan ${ind.name} (${fallbackBlueprint.activityName})`,
+        }
+      : fallbackBlueprint);
 
     let priorityLevel: RktActionItem['priorityLevel'] = 'Pemeliharaan Mutu (P3)';
     const scoreCategory: 'Baik' | 'Sedang' | 'Kurang' =
-      ind.score >= 70 ? 'Baik' : ind.score >= 55 ? 'Sedang' : 'Kurang';
+      ind.label || (ind.score >= 70 ? 'Baik' : ind.score >= 55 ? 'Sedang' : 'Kurang');
 
-    if (ind.score < 70 || ind.label === 'Kurang' || ind.label === 'Sedang') {
+    if (ind.score < 70 || scoreCategory === 'Kurang' || scoreCategory === 'Sedang') {
       priorityLevel = 'Prioritas Utama (P1)';
       p1Count += 1;
       priorityIndicators.push(`${ind.code} ${ind.name} (${ind.score})`);
@@ -790,8 +1369,10 @@ export function generateRktFromRapor(
       nonCostCount += 1;
     }
 
+    const safeCodeId = ind.code.replace(/\./g, '_');
+
     items.push({
-      id: `rkt-item-${ind.code.replace('.', '_')}-${timestamp}`,
+      id: `rkt-item-${safeCodeId}-${timestamp}`,
       raporCode: ind.code,
       raporName: ind.name,
       currentScore: ind.score,
@@ -823,7 +1404,7 @@ export function generateRktFromRapor(
       nonCostCount += 1;
 
       items.push({
-        id: `rkt-nonarkas-${ind.code.replace('.', '_')}-${timestamp}`,
+        id: `rkt-nonarkas-${safeCodeId}-${timestamp}`,
         raporCode: ind.code,
         raporName: ind.name,
         currentScore: ind.score,
