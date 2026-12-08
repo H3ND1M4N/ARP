@@ -548,21 +548,15 @@ export default function App() {
           </div>
         )}
 
-        {/* Step 3: Analisis Mutu & AI Terpadu */}
+        {/* Step 3: Analisis Mutu Terpadu (Satu Laporan Terbaik Pilihan AI untuk Bab Kurikulum) */}
         {activeTab === 'analisis' && (
           <UnifiedAnalysisTab
             school={currentSchool}
             standards={snpStandards}
             raporIndicators={raporIndicators}
             rktItems={rktItems}
-            subView={analysisSubView}
-            onChangeSubView={setAnalysisSubView}
             aiFocusPrompt={aiFocusPrompt}
-            onLaunchAiThinking={handleTriggerAiFromOtherTab}
-            onSelectActionToArkas={() => {
-              setAnggaranSubView('arkas');
-              setActiveTab('anggaran');
-            }}
+            onOpenKurikulum={() => setActiveTab('kurikulum')}
             onOpenRktGenerator={() => {
               setRktSubView('generator');
               setActiveTab('rkt');

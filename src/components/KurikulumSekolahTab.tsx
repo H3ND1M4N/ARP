@@ -43,6 +43,7 @@ import {
   UpdatedKurikulumResult,
 } from '../utils/kurikulumUpdater';
 import { RktActionItem } from '../utils/petaMutuMath';
+import { loadPersistedUnifiedReportDigest } from '../utils/unifiedQualityReport';
 
 interface KurikulumSekolahTabProps {
   school: SchoolProfile;
@@ -105,8 +106,13 @@ export const KurikulumSekolahTab: React.FC<KurikulumSekolahTabProps> = ({
   const [showManualInput, setShowManualInput] = useState<boolean>(false);
   const [isUpdatingKsp, setIsUpdatingKsp] = useState<boolean>(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [appliedReportDigest, setAppliedReportDigest] = useState<{
+    characteristicsSummary: string;
+    aiRefinedNarrative?: string;
+    updatedAt: string;
+  } | null>(() => loadPersistedUnifiedReportDigest(school.npsn));
 
-  // Load persisted per-NPSN KSP edits & uploaded old curriculum refinement whenever school changes
+  // Load persisted per-NPSN KSP edits, applied quality report, & uploaded old curriculum refinement whenever school changes
   useEffect(() => {
     const saved = loadPersistedKspEdits(school.npsn);
     if (saved) {
@@ -128,6 +134,12 @@ export const KurikulumSekolahTab: React.FC<KurikulumSekolahTabProps> = ({
     } else {
       setParsedOldKsp(null);
       setUpdatedKspResult(null);
+    }
+
+    const digest = loadPersistedUnifiedReportDigest(school.npsn);
+    setAppliedReportDigest(digest);
+    if (digest) {
+      setSubView('draft');
     }
   }, [
     school.npsn,
@@ -1001,9 +1013,36 @@ export const KurikulumSekolahTab: React.FC<KurikulumSekolahTabProps> = ({
               </span>
             </div>
 
-            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-200">
-              {blueprint.characteristicsSummary}
-            </p>
+            <div className="space-y-3">
+              {appliedReportDigest ? (
+                <div className="bg-emerald-50/60 p-4 rounded-xl border border-emerald-200 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-bold text-emerald-800 flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      Disinkronkan dari Laporan Analisis Mutu Terpadu (Pilihan Terbaik AI)
+                    </span>
+                    <span className="text-[11px] font-mono text-emerald-700">
+                      Siap Masuk Bab I KSP
+                    </span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-slate-800 whitespace-pre-line leading-relaxed">
+                    {appliedReportDigest.characteristicsSummary}
+                  </p>
+                  {appliedReportDigest.aiRefinedNarrative && (
+                    <div className="pt-2 border-t border-emerald-200/70 text-xs text-slate-700 whitespace-pre-line leading-relaxed">
+                      <strong className="text-emerald-900 block mb-1">
+                        Tambahan Penajaman Narasi AI Pengawas:
+                      </strong>
+                      {appliedReportDigest.aiRefinedNarrative}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-200">
+                  {blueprint.characteristicsSummary}
+                </p>
+              )}
+            </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/40 space-y-2">
