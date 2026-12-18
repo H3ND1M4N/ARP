@@ -544,7 +544,7 @@ export const UploadRaporPendidikanTab: React.FC<UploadRaporPendidikanTabProps> =
 
     commitUploadedHistory(previewSchool, previewData);
     setSyncSuccessNotice(
-      `Sumber mutlak diperbarui ke ${previewSchool.name} (NPSN: ${previewSchool.npsn}) dengan ${previewData.length} poin detail dari berkas — seluruh 8 SNP, Rapor Pendidikan, Analisis Mutu, Kurikulum, dan RKT telah disinkronkan!`
+      `Sumber mutlak diperbarui ke ${previewSchool.name} (NPSN: ${previewSchool.npsn}) dengan ${previewData.length} poin detail dari berkas — seluruh 8 SNP, Rapor Pendidikan, Analisis Mutu, RKJM, dan RKT telah disinkronkan!`
     );
     setPreviewData(null);
     setPreviewSchool(null);
@@ -579,7 +579,7 @@ export const UploadRaporPendidikanTab: React.FC<UploadRaporPendidikanTabProps> =
   return (
     <div className="space-y-5">
       {/* Clean Top Guide Card */}
-      <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15 overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-100 shadow-[0_6px_24px_rgba(30,27,75,0.05)] overflow-hidden">
         <div className="h-1.5 w-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-indigo-500" />
         <div className="p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
@@ -618,7 +618,7 @@ export const UploadRaporPendidikanTab: React.FC<UploadRaporPendidikanTabProps> =
       {/* Upload and Preview Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Upload Form Card */}
-        <div className="lg:col-span-4 bg-white/95 backdrop-blur-md p-5 rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15 flex flex-col justify-between">
+        <div className="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-100 shadow-[0_6px_24px_rgba(30,27,75,0.05)] flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-3 gap-2">
               <div className="flex items-center gap-2">
@@ -711,7 +711,7 @@ export const UploadRaporPendidikanTab: React.FC<UploadRaporPendidikanTabProps> =
         </div>
 
         {/* Preview of Parsed Data or Current State */}
-        <div className="lg:col-span-8 bg-white/95 backdrop-blur-md p-5 rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15 flex flex-col justify-between space-y-4">
+        <div className="lg:col-span-8 bg-white p-5 rounded-2xl border border-slate-100 shadow-[0_6px_24px_rgba(30,27,75,0.05)] flex flex-col justify-between space-y-4">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3 pb-3 border-b border-slate-100">
               <div>
@@ -1105,7 +1105,7 @@ export const UploadRaporPendidikanTab: React.FC<UploadRaporPendidikanTabProps> =
       </div>
 
       {/* Synchronization History */}
-      <div className="bg-white/95 backdrop-blur-md p-5 rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15">
+      <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-[0_6px_24px_rgba(30,27,75,0.05)]">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <Calendar className="w-5 h-5 text-blue-600" />

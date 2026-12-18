@@ -1,1 +1,66 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: #40189d;
+    color: #1e1b4b;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+/* Signature Jobie Sidebar Active Tab with Inverted Outer Curves */
+.jobie-sidebar-active {
+  position: relative;
+  background-color: #f4f5fa;
+  color: #40189d;
+  border-top-left-radius: 9999px;
+  border-bottom-left-radius: 9999px;
+}
+
+@media (min-width: 1024px) {
+  .jobie-sidebar-active::before,
+  .jobie-sidebar-active::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    width: 24px;
+    height: 24px;
+    pointer-events: none;
+  }
+
+  .jobie-sidebar-active::before {
+    top: -24px;
+    background: radial-gradient(circle at 0 0, transparent 24px, #f4f5fa 24.5px);
+  }
+
+  .jobie-sidebar-active::after {
+    bottom: -24px;
+    background: radial-gradient(circle at 0 100%, transparent 24px, #f4f5fa 24.5px);
+  }
+}
+
+/* Clean custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(64, 24, 157, 0.18);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(64, 24, 157, 0.35);
+}

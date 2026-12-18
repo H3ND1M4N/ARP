@@ -132,6 +132,14 @@ test('loadPersistedAppState falls back safely on corrupted JSON and migrates leg
   const migratedRktOut = loadPersistedAppState(defaults, storage);
   assert.equal(migratedRktOut.activeTab, 'rkt');
   assert.equal(migratedRktOut.rktSubView, 'output');
+
+  // Removed 'kurikulum' tab -> migrates safely to 'analisis'
+  storage.setItem(
+    'arp_persisted_rapor_state_v1',
+    JSON.stringify({ ...defaults, activeTab: 'kurikulum' })
+  );
+  const migratedKurikulum = loadPersistedAppState(defaults, storage);
+  assert.equal(migratedKurikulum.activeTab, 'analisis');
 });
 
 test('savePersistedRaporUploadState and loadPersistedRaporUploadState preserve upload history and pending preview across reloads', () => {

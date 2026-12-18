@@ -1,33 +1,51 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   TrendingUp,
+  TrendingDown,
+  Minus,
   AlertTriangle,
   CheckCircle,
   Sparkles,
   Search,
   Table2,
   LayoutGrid,
+  GitCompareArrows,
+  PlusCircle,
+  CheckCircle2,
 } from 'lucide-react';
-import { RaporIndicator } from '../data/simantapData';
+import { RaporIndicator, SchoolProfile, SnpStandardData } from '../data/simantapData';
+import { RktActionItem } from '../utils/petaMutuMath';
+import {
+  buildRktActionFromDiagnosis,
+  buildYoyComparisonSummary,
+  YoyIndicatorDiagnosis,
+} from '../utils/yoyDiagnosis';
 
 interface RaporPendidikanTabProps {
   indicators: RaporIndicator[];
+  standards?: SnpStandardData[];
+  school?: SchoolProfile;
+  initialViewMode?: 'yoy' | 'table' | 'cards';
   onOpenAiRecommendation: (indicatorCode: string) => void;
-  onOpenKurikulum?: () => void;
+  onOpenAnalisis?: () => void;
   onOpenRktGenerator?: () => void;
+  onAddDiagnosisToRkt?: (item: RktActionItem) => void;
 }
 
 export const RaporPendidikanTab: React.FC<RaporPendidikanTabProps> = ({
   indicators,
+  standards = [],
+  school,
+  initialViewMode = 'yoy',
   onOpenAiRecommendation,
-  onOpenKurikulum,
+  onOpenAnalisis,
   onOpenRktGenerator,
+  onAddDiagnosisToRkt,
 }) => {
   const [filterMode, setFilterMode] = useState<'all' | 'main' | 'sub' | 'warning'>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [viewMode, setViewMode] = useState<'table' | 'cards'>(() =>
-    indicators.length > 10 ? 'table' : 'cards'
-  );
+  const [viewMode, setViewMode] = useState<'yoy' | 'table' | 'cards'>(initialViewMode);
+  const [addedCodes, setAddedCodes] = useState<string[]>([]);
 
   const isSubCode = (ind: RaporIndicator) =>
     Boolean(ind.isSubIndicator || /^[A-E]\.\d+\.\d+/i.test(ind.code));
@@ -37,9 +55,36 @@ export const RaporPendidikanTab: React.FC<RaporPendidikanTabProps> = ({
   const baikCount = indicators.filter((ind) => ind.label === 'Baik').length;
   const needFixCount = Math.max(0, indicators.length - baikCount);
 
+  const yoySummary = useMemo(
+    () => buildYoyComparisonSummary(indicators, standards),
+    [indicators, standards]
+  );
+
+  const diagByCode = useMemo(() => {
+    const map = new Map<string, YoyIndicatorDiagnosis>();
+    for (const d of yoySummary.diagnoses) {
+      map.set(d.code, d);
+    }
+    return map;
+  }, [yoySummary.diagnoses]);
+
+  const isWarningIndicator = (ind: RaporIndicator) => {
+    const diag = diagByCode.get(ind.code);
+    return (
+      ind.label === 'Sedang' ||
+      ind.label === 'Kurang' ||
+      diag?.status === 'Menurun' ||
+      diag?.status === 'Stagnan'
+    );
+  };
+
+  const attentionCount = indicators.filter(isWarningIndicator).length;
+
   const filteredIndicators = indicators.filter((ind) => {
     const sub = isSubCode(ind);
-    const isWarning = ind.label === 'Sedang' || ind.label === 'Kurang';
+    const diag = diagByCode.get(ind.code);
+    const isWarning = isWarningIndicator(ind);
+
     if (filterMode === 'main' && sub) return false;
     if (filterMode === 'sub' && !sub) return false;
     if (filterMode === 'warning' && !isWarning) return false;
@@ -50,6 +95,7 @@ export const RaporPendidikanTab: React.FC<RaporPendidikanTabProps> = ({
         ind.code.toLowerCase().includes(q) ||
         ind.name.toLowerCase().includes(q) ||
         ind.definition.toLowerCase().includes(q) ||
+        (diag?.apaPenyebabnya || '').toLowerCase().includes(q) ||
         (ind.sourceLabel || '').toLowerCase().includes(q) ||
         (ind.sheetName || '').toLowerCase().includes(q)
       );
@@ -57,33 +103,43 @@ export const RaporPendidikanTab: React.FC<RaporPendidikanTabProps> = ({
     return true;
   });
 
+  const handlePushToRkt = (diag: YoyIndicatorDiagnosis, preferNonCost: boolean) => {
+    if (!onAddDiagnosisToRkt || !school) {
+      onOpenAiRecommendation(diag.code);
+      return;
+    }
+    const rktItem = buildRktActionFromDiagnosis(diag, school, preferNonCost);
+    onAddDiagnosisToRkt(rktItem);
+    setAddedCodes((prev) => (prev.includes(diag.code) ? prev : [...prev, diag.code]));
+  };
+
   return (
     <div className="space-y-5">
       {/* Clean High-Contrast Summary Header */}
-      <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15 p-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+      <div className="bg-white rounded-[24px] shadow-[0_6px_24px_rgba(30,27,75,0.05)] p-5 sm:p-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
         <div>
-          <h3 className="text-base font-bold text-slate-900">
-            Rincian Lengkap Indikator Rapor Pendidikan &amp; SPM ({indicators.length} Poin Berkas)
+          <h3 className="text-base font-extrabold text-slate-900">
+            Rapor Pendidikan: Tahun Kemarin vs Terbaru, Penyebab &amp; Cara Mengatasi ({indicators.length} Poin)
           </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Menampilkan seluruh indikator utama dan sub-indikator sesuai nilai persis dari berkas Rapor Pendidikan yang diunggah.
+          <p className="text-xs text-slate-500 mt-1 max-w-2xl">
+            Menampilkan seluruh nilai persis dari berkas Rapor Pendidikan, selisih kenaikan/penurunan dari tahun sebelumnya, akar penyebabnya, serta langkah konkret pembenahannya di kelas, Non-ARKAS (Rp 0), dan ARKAS.
           </p>
-          {(onOpenKurikulum || onOpenRktGenerator) && (
-            <div className="flex flex-wrap items-center gap-2 mt-3">
-              {onOpenKurikulum && (
+          {(onOpenAnalisis || onOpenRktGenerator) && (
+            <div className="flex flex-wrap items-center gap-2 mt-3.5">
+              {onOpenAnalisis && (
                 <button
                   type="button"
-                  onClick={onOpenKurikulum}
-                  className="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white text-xs font-bold shadow-xs transition whitespace-nowrap"
+                  onClick={onOpenAnalisis}
+                  className="px-3.5 py-2 rounded-xl bg-[#40189D] hover:bg-[#32127D] text-white text-xs font-bold shadow-xs transition whitespace-nowrap cursor-pointer"
                 >
-                  Susun Kurikulum (KSP) dari Rapor &rarr;
+                  Buka Analisis Mutu Terpadu &rarr;
                 </button>
               )}
               {onOpenRktGenerator && (
                 <button
                   type="button"
                   onClick={onOpenRktGenerator}
-                  className="px-3.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold transition whitespace-nowrap"
+                  className="px-3.5 py-2 rounded-xl bg-[#EFEBFB] hover:bg-[#e4dcf8] text-[#40189D] text-xs font-bold transition whitespace-nowrap cursor-pointer"
                 >
                   Generate RKT Otomatis &rarr;
                 </button>
@@ -92,126 +148,325 @@ export const RaporPendidikanTab: React.FC<RaporPendidikanTabProps> = ({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 bg-gradient-to-r from-emerald-50 to-amber-50 px-4 py-3 rounded-xl border border-slate-200/80 text-xs shrink-0 tabular-nums">
-          <div className="text-center pr-4 border-r border-slate-200">
-            <span className="text-[11px] font-medium text-indigo-800 block">Total Poin Berkas</span>
-            <span className="text-lg font-extrabold text-indigo-700">{indicators.length} Poin</span>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-[#F4F5FA] p-3.5 rounded-2xl text-xs shrink-0 tabular-nums w-full lg:w-auto">
+          <div className="text-center px-2">
+            <span className="text-[11px] font-medium text-slate-500 block">Rata-Rata Berkas</span>
+            <span className="text-lg font-extrabold text-[#40189D]">{yoySummary.averageCurrentScore}</span>
           </div>
-          <div className="text-center pr-4 border-r border-slate-200">
-            <span className="text-[11px] font-medium text-emerald-800 block">Capaian Baik</span>
-            <span className="text-lg font-extrabold text-emerald-700">{baikCount} Poin</span>
+          <div className="text-center px-2 border-l border-slate-200">
+            <span className="text-[11px] font-medium text-slate-500 block">Tahun Kemarin</span>
+            <span className="text-lg font-extrabold text-slate-700">
+              {yoySummary.averagePreviousScore !== null ? yoySummary.averagePreviousScore : '—'}
+            </span>
           </div>
-          <div className="text-center">
-            <span className="text-[11px] font-medium text-amber-800 block">Perlu Peningkatan</span>
-            <span className="text-lg font-extrabold text-amber-700">{needFixCount} Poin</span>
+          <div className="text-center px-2 border-l border-slate-200">
+            <span className="text-[11px] font-medium text-emerald-700 block">Naik / Baik</span>
+            <span className="text-lg font-extrabold text-emerald-700">
+              {yoySummary.meningkatCount} / {baikCount}
+            </span>
+          </div>
+          <div className="text-center px-2 border-l border-slate-200">
+            <span className="text-[11px] font-medium text-rose-700 block">Turun / Stagnan</span>
+            <span className="text-lg font-extrabold text-rose-700">
+              {yoySummary.menurunCount + yoySummary.stagnanCount}
+            </span>
           </div>
         </div>
       </div>
 
       {/* Filter, Search, and View Switcher Toolbar */}
-      <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-white/80 shadow-lg shadow-indigo-950/15 p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="bg-white rounded-[20px] shadow-[0_6px_24px_rgba(30,27,75,0.05)] p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => setFilterMode('all')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
               filterMode === 'all'
-                ? 'bg-indigo-600 text-white shadow-xs'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                ? 'bg-[#40189D] text-white shadow-xs'
+                : 'bg-[#F4F5FA] text-slate-700 hover:bg-slate-200'
             }`}
           >
-            Semua Poin ({indicators.length})
+            Semua ({indicators.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilterMode('warning')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+              filterMode === 'warning'
+                ? 'bg-amber-600 text-white shadow-xs'
+                : 'bg-amber-50 text-amber-800 hover:bg-amber-100'
+            }`}
+          >
+            Perlu Perhatian ({attentionCount})
           </button>
           <button
             type="button"
             onClick={() => setFilterMode('main')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
               filterMode === 'main'
-                ? 'bg-indigo-600 text-white shadow-xs'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                ? 'bg-[#40189D] text-white shadow-xs'
+                : 'bg-[#F4F5FA] text-slate-700 hover:bg-slate-200'
             }`}
           >
-            Indikator Utama ({mainCount})
+            Utama ({mainCount})
           </button>
           {subCount > 0 && (
             <button
               type="button"
               onClick={() => setFilterMode('sub')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                 filterMode === 'sub'
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  ? 'bg-[#40189D] text-white shadow-xs'
+                  : 'bg-[#F4F5FA] text-slate-700 hover:bg-slate-200'
               }`}
             >
-              Sub-Indikator ({subCount})
+              Sub ({subCount})
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => setFilterMode('warning')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
-              filterMode === 'warning'
-                ? 'bg-amber-600 text-white shadow-xs'
-                : 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100'
-            }`}
-          >
-            Butuh Benahi ({needFixCount})
-          </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex-1 sm:w-56">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari kode atau nama poin..."
-              className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:border-indigo-400"
+              placeholder="Cari indikator atau penyebab..."
+              className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#F4F5FA] border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#40189D]"
             />
           </div>
 
-          <div className="flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200">
+          <div className="flex items-center p-1 bg-[#F4F5FA] rounded-xl">
+            <button
+              type="button"
+              onClick={() => setViewMode('yoy')}
+              className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition cursor-pointer ${
+                viewMode === 'yoy'
+                  ? 'bg-white text-[#40189D] shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <GitCompareArrows className="w-3.5 h-3.5" />
+              <span>Banding &amp; Solusi</span>
+            </button>
             <button
               type="button"
               onClick={() => setViewMode('table')}
-              className={`px-2.5 py-1 rounded-md text-xs font-bold flex items-center gap-1 transition ${
+              className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition cursor-pointer ${
                 viewMode === 'table'
-                  ? 'bg-white text-indigo-700 shadow-xs'
+                  ? 'bg-white text-[#40189D] shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               <Table2 className="w-3.5 h-3.5" />
-              <span>Tabel Lengkap</span>
+              <span>Tabel Berkas</span>
             </button>
             <button
               type="button"
               onClick={() => setViewMode('cards')}
-              className={`px-2.5 py-1 rounded-md text-xs font-bold flex items-center gap-1 transition ${
+              className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition cursor-pointer ${
                 viewMode === 'cards'
-                  ? 'bg-white text-indigo-700 shadow-xs'
+                  ? 'bg-white text-[#40189D] shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               <LayoutGrid className="w-3.5 h-3.5" />
-              <span>Kartu Detail</span>
+              <span>Kartu</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* View 1: Comprehensive Full-Fidelity Audit Table */}
-      {viewMode === 'table' ? (
-        <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15 overflow-hidden">
+      {/* View 1: Year-over-Year Comparison + Causes + Actionable Solutions */}
+      {viewMode === 'yoy' && (
+        <div className="space-y-4">
+          {filteredIndicators.map((ind) => {
+            const diag = diagByCode.get(ind.code);
+            if (!diag) return null;
+            const isAdded = addedCodes.includes(diag.code);
+
+            return (
+              <div
+                key={ind.code}
+                className="bg-white rounded-[22px] p-5 shadow-[0_6px_24px_rgba(30,27,75,0.05)] space-y-4"
+              >
+                {/* Header Row: Code, Name, Previous -> Current, Diff, Status */}
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="font-mono font-extrabold text-[#40189D] bg-[#EFEBFB] px-2.5 py-0.5 rounded-lg">
+                        {diag.code}
+                      </span>
+                      <span className="text-[11px] font-semibold text-slate-500">
+                        {diag.dimensionLabel}
+                      </span>
+                      <span
+                        className={`text-[11px] font-bold ${
+                          diag.categoryLabel === 'Baik'
+                            ? 'text-emerald-700'
+                            : diag.categoryLabel === 'Sedang'
+                              ? 'text-amber-700'
+                              : 'text-rose-700'
+                        }`}
+                      >
+                        · Predikat: {ind.sourceLabel || diag.categoryLabel}
+                      </span>
+                    </div>
+                    <h4 className="text-sm sm:text-base font-extrabold text-slate-900">
+                      {diag.name}
+                    </h4>
+                  </div>
+
+                  {/* Score Comparison Pill-free Strip */}
+                  <div className="flex flex-wrap items-center gap-4 bg-[#F4F5FA] px-4 py-2.5 rounded-2xl tabular-nums shrink-0">
+                    <div>
+                      <span className="text-[10px] font-semibold text-slate-500 block">
+                        Tahun Kemarin
+                      </span>
+                      <span className="text-base font-extrabold font-mono text-slate-700">
+                        {diag.previousScore !== null ? diag.previousScore : '—'}
+                      </span>
+                    </div>
+
+                    <span className="text-slate-400 font-bold">&rarr;</span>
+
+                    <div>
+                      <span className="text-[10px] font-semibold text-slate-500 block">
+                        Data Terbaru
+                      </span>
+                      <span
+                        className={`text-base font-extrabold font-mono ${
+                          diag.categoryLabel === 'Baik'
+                            ? 'text-emerald-700'
+                            : diag.categoryLabel === 'Sedang'
+                              ? 'text-amber-600'
+                              : 'text-rose-700'
+                        }`}
+                      >
+                        {diag.currentScore}
+                      </span>
+                    </div>
+
+                    <div className="pl-3 border-l border-slate-200 flex items-center gap-1.5">
+                      {diag.status === 'Menurun' ? (
+                        <TrendingDown className="w-4 h-4 text-rose-600" />
+                      ) : diag.status === 'Meningkat' ? (
+                        <TrendingUp className="w-4 h-4 text-emerald-600" />
+                      ) : (
+                        <Minus className="w-4 h-4 text-amber-600" />
+                      )}
+                      <div>
+                        <span
+                          className={`text-xs font-extrabold font-mono block ${
+                            diag.status === 'Menurun'
+                              ? 'text-rose-700'
+                              : diag.status === 'Meningkat'
+                                ? 'text-emerald-700'
+                                : 'text-amber-700'
+                          }`}
+                        >
+                          {diag.diffText} ({diag.status})
+                        </span>
+                        <span className="text-[10px] text-slate-500 block">
+                          Target Th. Depan: {diag.targetTahunDepan}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Causes & 3 Actionable Solutions */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs">
+                  <div className="lg:col-span-5 bg-amber-50/70 rounded-2xl p-4 space-y-1.5">
+                    <span className="text-[11px] font-extrabold text-amber-900 block">
+                      Apa Penyebabnya?
+                    </span>
+                    <p className="text-slate-700 leading-relaxed">{diag.apaPenyebabnya}</p>
+                    <p className="text-[11px] text-amber-900/90 pt-1">
+                      <strong>Dampak ke Sekolah:</strong> {diag.dampakSekolah}
+                    </p>
+                  </div>
+
+                  <div className="lg:col-span-7 bg-[#F4F5FA] rounded-2xl p-4 space-y-2.5">
+                    <span className="text-[11px] font-extrabold text-[#40189D] block">
+                      Bagaimana Cara Mengatasinya?
+                    </span>
+                    <div className="space-y-1.5 text-slate-700 leading-relaxed">
+                      <p>
+                        <strong className="text-slate-900">1. Pembelajaran di Kelas:</strong>{' '}
+                        {diag.langkahPembelajaran}
+                      </p>
+                      <p>
+                        <strong className="text-teal-800">2. Tanpa Biaya / Non-ARKAS (Rp 0):</strong>{' '}
+                        {diag.langkahNonArkas}
+                      </p>
+                      <p>
+                        <strong className="text-[#40189D]">
+                          3. Program ARKAS ({diag.arkasCode}):
+                        </strong>{' '}
+                        {diag.langkahArkas}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/80">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handlePushToRkt(diag, false)}
+                          className="px-3 py-1.5 rounded-xl bg-[#40189D] hover:bg-[#32127D] text-white text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
+                        >
+                          {isAdded ? (
+                            <>
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>Tersinkron ke RKT</span>
+                            </>
+                          ) : (
+                            <>
+                              <PlusCircle className="w-3.5 h-3.5" />
+                              <span>Masukkan Solusi ke RKT</span>
+                            </>
+                          )}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handlePushToRkt(diag, true)}
+                          className="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-[11px] font-bold transition cursor-pointer"
+                        >
+                          + Tambah Aksi Rp 0 ke RKT
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => onOpenAiRecommendation(diag.code)}
+                        className="text-[11px] font-bold text-[#40189D] hover:underline flex items-center gap-1 cursor-pointer"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Perdalam di Analisis AI</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* View 2: Comprehensive Full-Fidelity Audit Table */}
+      {viewMode === 'table' && (
+        <div className="bg-white rounded-[20px] shadow-[0_6px_24px_rgba(30,27,75,0.05)] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-700">
-              <thead className="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold text-[11px] uppercase tracking-wider">
+              <thead className="bg-[#F4F5FA] border-b border-slate-200 text-slate-700 font-bold text-[11px] uppercase tracking-wider">
                 <tr>
                   <th className="py-3 px-4">Kode</th>
                   <th className="py-3 px-4">Nama Indikator / Sub-Indikator &amp; Definisi Berkas</th>
-                  <th className="py-3 px-4 text-center">Skor Berkas</th>
-                  <th className="py-3 px-4 text-center">Skor Lalu</th>
-                  <th className="py-3 px-4 text-center">Delta</th>
+                  <th className="py-3 px-4 text-center">Skor Terbaru</th>
+                  <th className="py-3 px-4 text-center">Tahun Kemarin</th>
+                  <th className="py-3 px-4 text-center">Selisih</th>
                   <th className="py-3 px-4 text-center">Capaian File</th>
                   <th className="py-3 px-4 text-right">Solusi</th>
                 </tr>
@@ -219,31 +474,32 @@ export const RaporPendidikanTab: React.FC<RaporPendidikanTabProps> = ({
               <tbody className="divide-y divide-slate-100 tabular-nums">
                 {filteredIndicators.map((ind) => {
                   const sub = isSubCode(ind);
+                  const diag = diagByCode.get(ind.code);
                   const isWarning = ind.label === 'Sedang' || ind.label === 'Kurang';
-                  const deltaNum = Number(String(ind.delta).replace(',', '.').replace(/[^0-9.+-]/g, ''));
-                  const isPos = !Number.isNaN(deltaNum) && deltaNum > 0;
-                  const isNeg = !Number.isNaN(deltaNum) && deltaNum < 0;
                   const displayLabel = ind.sourceLabel || ind.label;
+                  const diffVal = diag?.diff ?? null;
+                  const isPos = diffVal !== null && diffVal > 0;
+                  const isNeg = diffVal !== null && diffVal < 0;
 
                   return (
                     <tr
                       key={ind.code}
-                      className={`hover:bg-slate-50/90 transition ${
-                        sub ? 'bg-slate-50/50' : 'bg-white'
+                      className={`hover:bg-[#F4F5FA]/70 transition ${
+                        sub ? 'bg-slate-50/40' : 'bg-white'
                       }`}
                     >
                       <td className="py-3 px-4 align-top whitespace-nowrap">
                         <span
-                          className={`font-mono font-bold px-2 py-0.5 rounded border ${
+                          className={`font-mono font-bold px-2 py-0.5 rounded ${
                             sub
-                              ? 'bg-indigo-50 border-indigo-200 text-indigo-800 text-[11px]'
-                              : 'bg-slate-100 border-slate-300 text-slate-900'
+                              ? 'bg-[#EFEBFB] text-[#40189D] text-[11px]'
+                              : 'bg-slate-100 text-slate-900'
                           }`}
                         >
                           {ind.code}
                         </span>
                         <span className="block text-[10px] font-semibold text-slate-500 mt-1">
-                          {sub ? 'Sub-Indikator' : 'Indikator Utama'}
+                          {sub ? 'Sub-Indikator' : 'Utama'}
                         </span>
                       </td>
 
@@ -252,30 +508,6 @@ export const RaporPendidikanTab: React.FC<RaporPendidikanTabProps> = ({
                         <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
                           {ind.definition}
                         </p>
-                        {(ind.sheetName || ind.dimensionName || ind.extraDetails) && (
-                          <div className="flex flex-wrap gap-1.5 mt-1.5 text-[10px]">
-                            {ind.dimensionName && (
-                              <span className="px-1.5 py-0.5 rounded bg-purple-50 text-purple-800 border border-purple-200">
-                                {ind.dimensionName}
-                              </span>
-                            )}
-                            {ind.sheetName && (
-                              <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
-                                Sheet: {ind.sheetName}
-                                {ind.rowNumber ? ` (Br. ${ind.rowNumber})` : ''}
-                              </span>
-                            )}
-                            {ind.extraDetails &&
-                              Object.entries(ind.extraDetails).map(([k, v]) => (
-                                <span
-                                  key={k}
-                                  className="px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200"
-                                >
-                                  {k}: {v}
-                                </span>
-                              ))}
-                          </div>
-                        )}
                       </td>
 
                       <td className="py-3 px-4 text-center align-top">
@@ -293,8 +525,8 @@ export const RaporPendidikanTab: React.FC<RaporPendidikanTabProps> = ({
                       </td>
 
                       <td className="py-3 px-4 text-center font-mono text-slate-600 align-top">
-                        {ind.previousScore !== null && ind.previousScore !== undefined
-                          ? ind.previousScore
+                        {diag?.previousScore !== null && diag?.previousScore !== undefined
+                          ? diag.previousScore
                           : '—'}
                       </td>
 
@@ -309,7 +541,7 @@ export const RaporPendidikanTab: React.FC<RaporPendidikanTabProps> = ({
                           }`}
                         >
                           <TrendingUp className="w-3 h-3" />
-                          {ind.delta}
+                          {diag?.diffText ?? ind.delta}
                         </span>
                       </td>
 
@@ -331,10 +563,10 @@ export const RaporPendidikanTab: React.FC<RaporPendidikanTabProps> = ({
                         <button
                           type="button"
                           onClick={() => onOpenAiRecommendation(ind.code)}
-                          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition whitespace-nowrap ${
+                          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition whitespace-nowrap cursor-pointer ${
                             isWarning
                               ? 'bg-amber-500 hover:bg-amber-400 text-white'
-                              : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-800'
+                              : 'bg-[#EFEBFB] hover:bg-[#e4dcf8] text-[#40189D]'
                           }`}
                         >
                           <Sparkles className="w-3 h-3" />
@@ -348,31 +580,33 @@ export const RaporPendidikanTab: React.FC<RaporPendidikanTabProps> = ({
             </table>
           </div>
         </div>
-      ) : (
-        /* View 2: Grid of Full-Detail Indicator Cards */
+      )}
+
+      {/* View 3: Grid of Full-Detail Indicator Cards */}
+      {viewMode === 'cards' && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 tabular-nums">
           {filteredIndicators.map((ind) => {
             const sub = isSubCode(ind);
+            const diag = diagByCode.get(ind.code);
             const isWarning = ind.label === 'Sedang' || ind.label === 'Kurang';
             const displayLabel = ind.sourceLabel || ind.label;
-            const deltaNum = Number(String(ind.delta).replace(',', '.').replace(/[^0-9.+-]/g, ''));
-            const isNeg = !Number.isNaN(deltaNum) && deltaNum < 0;
+            const isNeg = diag?.diff !== null && diag?.diff !== undefined && diag.diff < 0;
 
             return (
               <div
                 key={ind.code}
-                className={`bg-white/95 backdrop-blur-md rounded-2xl p-5 border shadow-lg shadow-indigo-950/15 flex flex-col justify-between transition ${
+                className={`bg-white rounded-[20px] p-5 border shadow-[0_6px_24px_rgba(30,27,75,0.05)] flex flex-col justify-between transition ${
                   isWarning
-                    ? 'border-amber-300 border-l-4 border-l-amber-500'
-                    : 'border-white/80 border-l-4 border-l-emerald-500 hover:border-emerald-200'
+                    ? 'border-amber-200 hover:border-amber-300'
+                    : 'border-slate-100 hover:border-[#40189D]/25'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2.5 text-xs">
                     <div className="flex items-center gap-1.5">
-                      <span className="font-mono font-bold text-indigo-700">{ind.code}</span>
+                      <span className="font-mono font-bold text-[#40189D]">{ind.code}</span>
                       {sub && (
-                        <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-bold">
+                        <span className="px-1.5 py-0.5 rounded bg-[#EFEBFB] text-[#40189D] text-[10px] font-bold">
                           Sub
                         </span>
                       )}
@@ -406,9 +640,9 @@ export const RaporPendidikanTab: React.FC<RaporPendidikanTabProps> = ({
                       {ind.score}
                     </span>
                     <span className="text-xs text-slate-400">/ 100</span>
-                    {ind.previousScore !== null && ind.previousScore !== undefined && (
+                    {diag?.previousScore !== null && diag?.previousScore !== undefined && (
                       <span className="text-[11px] text-slate-500 ml-1 font-mono">
-                        (Lalu: {ind.previousScore})
+                        (Th. Lalu: {diag.previousScore})
                       </span>
                     )}
                     <span
@@ -417,11 +651,10 @@ export const RaporPendidikanTab: React.FC<RaporPendidikanTabProps> = ({
                       }`}
                     >
                       <TrendingUp className="w-3.5 h-3.5" />
-                      {ind.delta}
+                      {diag?.diffText ?? ind.delta}
                     </span>
                   </div>
 
-                  {/* Score bar */}
                   <div className="w-full bg-slate-100 rounded-full h-1.5 mb-3 overflow-hidden">
                     <div
                       className="h-full rounded-full"
@@ -432,35 +665,20 @@ export const RaporPendidikanTab: React.FC<RaporPendidikanTabProps> = ({
                     />
                   </div>
 
-                  <p className="text-xs text-slate-600 leading-relaxed mb-3">{ind.definition}</p>
-
-                  {(ind.sheetName || ind.extraDetails) && (
-                    <div className="flex flex-wrap gap-1 mb-3 text-[10px]">
-                      {ind.sheetName && (
-                        <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
-                          {ind.sheetName}
-                        </span>
-                      )}
-                      {ind.extraDetails &&
-                        Object.entries(ind.extraDetails).map(([k, v]) => (
-                          <span
-                            key={k}
-                            className="px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200"
-                          >
-                            {k}: {v}
-                          </span>
-                        ))}
-                    </div>
+                  {diag && (
+                    <p className="text-[11px] text-slate-600 leading-relaxed mb-3 line-clamp-3">
+                      <strong className="text-slate-800">Penyebab &amp; Solusi:</strong> {diag.apaPenyebabnya}
+                    </p>
                   )}
                 </div>
 
                 <button
                   type="button"
                   onClick={() => onOpenAiRecommendation(ind.code)}
-                  className={`w-full py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                  className={`w-full py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
                     isWarning
-                      ? 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white shadow-xs'
-                      : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-800'
+                      ? 'bg-amber-500 hover:bg-amber-400 text-white shadow-xs'
+                      : 'bg-[#EFEBFB] hover:bg-[#e4dcf8] text-[#40189D]'
                   }`}
                 >
                   <Sparkles className="w-3.5 h-3.5" />
@@ -474,4 +692,3 @@ export const RaporPendidikanTab: React.FC<RaporPendidikanTabProps> = ({
     </div>
   );
 };
-

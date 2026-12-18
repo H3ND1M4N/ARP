@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Building2,
   Lock,
   User,
   Eye,
@@ -8,6 +7,7 @@ import {
   LogIn,
   ShieldCheck,
   AlertCircle,
+  CheckCircle2,
 } from 'lucide-react';
 
 export interface ArpSession {
@@ -48,125 +48,126 @@ export const SingleDoorLogin: React.FC<SingleDoorLoginProps> = ({ onLogin }) => 
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-950 via-blue-800 to-teal-700 flex flex-col justify-between text-slate-100 font-sans relative overflow-hidden">
-      {/* Vibrant multi-color radial ambient glows */}
-      <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-fuchsia-500/35 blur-3xl pointer-events-none" />
-      <div className="absolute top-1/4 -right-24 w-96 h-96 rounded-full bg-amber-400/30 blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-24 left-1/3 w-96 h-96 rounded-full bg-emerald-400/30 blur-3xl pointer-events-none" />
-
-      {/* Top identity strip */}
-      <div className="relative z-10 border-b border-white/15 bg-slate-950/60 backdrop-blur-md px-4 sm:px-6 py-2.5 flex items-center justify-between text-xs text-slate-200">
-        <span className="font-semibold text-amber-300">
-          ARP · Aplikasi Rekomendasi & Peta Mutu Pendidikan
-        </span>
-        <span className="hidden sm:inline text-slate-300">
-          Dikembangkan oleh <strong className="text-amber-300">Hendy Firmansyah</strong>
-        </span>
-      </div>
-
-      {/* Main unified login card */}
-      <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-10">
-        <div className="w-full max-w-md bg-slate-950/85 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl overflow-hidden">
-          <div className="h-1.5 w-full bg-gradient-to-r from-amber-400 via-rose-500 to-emerald-400" />
-          <div className="p-6 sm:p-8 border-b border-white/10 bg-slate-900/60">
-            <div className="flex items-center gap-3.5 mb-4">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 flex items-center justify-center text-white shadow-lg shadow-orange-950/40 border border-white/25 shrink-0">
-                <Building2 className="w-6 h-6" />
+    <div className="min-h-screen bg-gradient-to-br from-[#2B0E73] via-[#40189D] to-[#562BD4] flex items-center justify-center p-4 sm:p-8 font-sans">
+      <div className="w-full max-w-4xl bg-[#F4F5FA] rounded-[32px] shadow-[0_24px_60px_rgba(17,6,56,0.45)] ring-1 ring-white/25 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+        {/* Left Royal Purple Brand Showcase */}
+        <div className="lg:col-span-5 bg-[#40189D] text-white p-8 sm:p-10 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center gap-3 mb-8">
+              <div className="w-11 h-11 rounded-full bg-white text-[#40189D] flex items-center justify-center font-extrabold text-xl shadow-md">
+                A
               </div>
-              <div>
-                <div className="flex items-center gap-2 text-xs text-slate-300">
-                  <span className="text-2xl font-black tracking-tight text-amber-400">ARP</span>
-                  <span aria-hidden="true" className="text-slate-600">·</span>
-                  <span className="font-semibold text-emerald-300">Akses Terpadu Satu Pintu</span>
-                </div>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Aplikasi Rekomendasi & Peta Mutu Sekolah
-                </p>
-              </div>
+              <span className="text-xl font-extrabold tracking-tight">ARP Mutu</span>
             </div>
 
-            <h1 className="text-lg font-bold text-white leading-snug">
-              Masuk Satu Pintu
+            <h1 className="text-2xl font-extrabold leading-snug">
+              Dashboard Analisis Rapor Pendidikan
             </h1>
-            <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-              Gerbang masuk tunggal aplikasi ARP. Seluruh modul analisis Rapor Pendidikan, perencanaan RKT, dan laporan mutu terbuka dalam satu akses terpadu.
+            <p className="text-xs text-white/80 mt-3 leading-relaxed">
+              Platform analisis mendalam Rapor Pendidikan (Tahun Kemarin vs Terbaru), pemetaan 8 Standar Nasional Pendidikan, penyusunan RKJM 4 Tahun, serta perencanaan RKT &amp; ARKAS 4.3.2 dalam satu dasbor terpadu.
             </p>
+
+            <div className="mt-7 space-y-3 text-xs text-white/90">
+              <div className="flex items-center gap-2.5">
+                <CheckCircle2 className="w-4 h-4 text-[#1FD286] shrink-0" />
+                <span>Impor otomatis seluruh poin Rapor Pendidikan (.xlsx)</span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <CheckCircle2 className="w-4 h-4 text-[#47A8F5] shrink-0" />
+                <span>Analisis penyebab, perbandingan skor &amp; solusi terpadu</span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <CheckCircle2 className="w-4 h-4 text-[#92D037] shrink-0" />
+                <span>Ekspor resmi RKJM 4 Tahun &amp; Format RKT 9 Kolom</span>
+              </div>
+            </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-4">
-            {errorMsg && (
-              <div className="p-3 rounded-xl bg-rose-950/70 border border-rose-700/70 text-rose-200 text-xs flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                <span>{errorMsg}</span>
-              </div>
-            )}
-
-            <div>
-              <label htmlFor="login-username" className="block text-xs font-bold text-slate-300 mb-1.5">
-                Username
-              </label>
-              <div className="relative">
-                <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  id="login-username"
-                  type="text"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Masukkan username..."
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-800/90 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
-                  autoComplete="username"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="login-password" className="block text-xs font-bold text-slate-300 mb-1.5">
-                Kata Sandi
-              </label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  id="login-password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Masukkan kata sandi..."
-                  className="w-full pl-10 pr-10 py-2.5 bg-slate-800/90 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
-                  autoComplete="current-password"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 cursor-pointer"
-                  aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-black text-sm shadow-lg shadow-amber-600/20 flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap"
-            >
-              <LogIn className="w-4 h-4" />
-              <span>Masuk Aplikasi ARP</span>
-            </button>
-
-            <div className="pt-3 border-t border-slate-800 flex items-center gap-2 text-[11px] text-slate-400">
-              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>
-                Satu akses login terpadu — data sekolah bersumber langsung dari berkas Rapor Pendidikan yang diunggah.
-              </span>
-            </div>
-          </form>
+          <div className="pt-8 mt-8 border-t border-white/15 text-[11px] text-white/70">
+            <p className="font-semibold text-white">Karya Hendy Firmansyah</p>
+            <p>hendy.HF@gmail.com</p>
+          </div>
         </div>
-      </main>
 
-      {/* Footer */}
-      <footer className="relative z-10 border-t border-white/15 bg-slate-950/60 backdrop-blur-md px-4 py-4 text-center text-[11px] text-slate-200">
-        Aplikasi Mandiri ARP · Karya <span className="text-amber-300 font-semibold">Hendy Firmansyah</span> (hendy.HF@gmail.com)
-      </footer>
+        {/* Right Crisp White Login Panel */}
+        <div className="lg:col-span-7 p-8 sm:p-10 bg-white flex flex-col justify-center">
+          <div className="max-w-md w-full mx-auto">
+            <p className="text-xs font-bold text-[#40189D]">Akses Terpadu Satu Pintu</p>
+            <h2 className="text-2xl font-extrabold text-slate-900 mt-1">Masuk ke Dasbor ARP</h2>
+            <p className="text-xs text-slate-500 mt-1">
+              Gunakan akun administrator/pengawas untuk mengelola data mutu sekolah.
+            </p>
+
+            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+              {errorMsg && (
+                <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
+
+              <div>
+                <label htmlFor="login-username" className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Username
+                </label>
+                <div className="relative">
+                  <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    id="login-username"
+                    type="text"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="Masukkan username..."
+                    className="w-full pl-10 pr-4 py-3 bg-[#F4F5FA] border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-[#40189D]"
+                    autoComplete="username"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="login-password" className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Kata Sandi
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    id="login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Masukkan kata sandi..."
+                    className="w-full pl-10 pr-10 py-3 bg-[#F4F5FA] border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-[#40189D]"
+                    autoComplete="current-password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-3.5 px-4 rounded-xl bg-[#40189D] hover:bg-[#341283] text-white font-bold text-sm shadow-lg shadow-[#40189D]/25 flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap"
+              >
+                <LogIn className="w-4 h-4" />
+                <span>Masuk Aplikasi ARP</span>
+              </button>
+
+              <div className="pt-4 border-t border-slate-100 flex items-center gap-2 text-[11px] text-slate-500">
+                <ShieldCheck className="w-4 h-4 text-[#1FD286] shrink-0" />
+                <span>
+                  Data tersimpan aman di perangkat dan bersumber langsung dari file Rapor Pendidikan yang diunggah.
+                </span>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };

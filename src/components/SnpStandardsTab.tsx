@@ -33,9 +33,9 @@ export const SnpStandardsTab: React.FC<SnpStandardsTabProps> = ({
   return (
     <div className="space-y-4">
       {/* Controls & Filter Bar */}
-      <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-white/80 shadow-lg shadow-indigo-950/15 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white p-4 rounded-[20px] border border-slate-100 shadow-[0_6px_24px_rgba(30,27,75,0.05)] flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-2.5">
-          <Layers className="w-4 h-4 text-indigo-600" />
+          <Layers className="w-4 h-4 text-[#40189D]" />
           <div>
             <h3 className="text-sm font-bold text-slate-900">Rincian 8 Standar Nasional Pendidikan</h3>
             <p className="text-xs text-slate-500">Klik kartu standar untuk melihat indikator</p>
@@ -43,16 +43,16 @@ export const SnpStandardsTab: React.FC<SnpStandardsTabProps> = ({
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs font-medium">
+          <div className="flex items-center gap-1 bg-[#F4F5FA] p-1 rounded-xl text-xs font-medium">
             {(['2026', '2025', '2024'] as const).map((yr) => (
               <button
                 key={yr}
                 type="button"
                 onClick={() => onYearChange(yr)}
-                className={`px-3 py-1 rounded-md transition tabular-nums ${
+                className={`px-3 py-1 rounded-lg transition tabular-nums cursor-pointer ${
                   selectedYear === yr
-                    ? 'bg-white text-slate-900 font-semibold shadow-2xs'
-                    : 'text-slate-500 hover:text-slate-800'
+                    ? 'bg-[#40189D] text-white font-semibold shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 {yr}
@@ -64,7 +64,7 @@ export const SnpStandardsTab: React.FC<SnpStandardsTabProps> = ({
             aria-label="Filter kategori SNP"
             value={filterCategory}
             onChange={(e) => setFilterCategory(e.target.value)}
-            className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:border-slate-400"
+            className="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:outline-none focus:border-[#40189D]"
           >
             <option value="all">Semua Kategori</option>
             <option value="Sangat Baik">Sangat Baik (≥ 85)</option>
@@ -87,8 +87,8 @@ export const SnpStandardsTab: React.FC<SnpStandardsTabProps> = ({
           return (
             <div
               key={std.id}
-              className={`bg-white/95 backdrop-blur-md rounded-2xl border transition overflow-hidden shadow-lg shadow-indigo-950/10 ${
-                isExpanded ? 'border-indigo-400 ring-2 ring-indigo-300/40' : 'border-white/80 hover:border-indigo-200'
+              className={`bg-white rounded-[20px] border transition overflow-hidden shadow-[0_6px_24px_rgba(30,27,75,0.05)] ${
+                isExpanded ? 'border-[#40189D] ring-2 ring-[#40189D]/15' : 'border-slate-100 hover:border-[#40189D]/25'
               }`}
             >
               {/* Card Header */}

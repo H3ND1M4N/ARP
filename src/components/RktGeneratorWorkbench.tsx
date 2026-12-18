@@ -435,7 +435,7 @@ export const RktGeneratorWorkbench: React.FC<RktGeneratorWorkbenchProps> = ({
 
       {/* Statistical Summary Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-        <div className="p-4 bg-white/95 backdrop-blur-md rounded-2xl border border-white/80 border-t-4 border-t-blue-500 shadow-lg shadow-indigo-950/15 flex items-center justify-between">
+        <div className="p-4 bg-white rounded-2xl border border-white/80 border-t-4 border-t-blue-500 shadow-lg shadow-indigo-950/15 flex items-center justify-between">
           <div>
             <span className="text-[10px] uppercase font-bold text-blue-700 block">
               Total Kegiatan RKT
@@ -450,7 +450,7 @@ export const RktGeneratorWorkbench: React.FC<RktGeneratorWorkbenchProps> = ({
           </div>
         </div>
 
-        <div className="p-4 bg-white/95 backdrop-blur-md rounded-2xl border border-white/80 border-t-4 border-t-emerald-500 shadow-lg shadow-indigo-950/15 flex items-center justify-between">
+        <div className="p-4 bg-white rounded-2xl border border-white/80 border-t-4 border-t-emerald-500 shadow-lg shadow-indigo-950/15 flex items-center justify-between">
           <div>
             <span className="text-[10px] uppercase font-bold text-emerald-700 block">
               Estimasi Pagu Anggaran
@@ -467,7 +467,7 @@ export const RktGeneratorWorkbench: React.FC<RktGeneratorWorkbenchProps> = ({
           </div>
         </div>
 
-        <div className="p-4 bg-white/95 backdrop-blur-md rounded-2xl border border-white/80 border-t-4 border-t-amber-500 shadow-lg shadow-indigo-950/15 flex items-center justify-between">
+        <div className="p-4 bg-white rounded-2xl border border-white/80 border-t-4 border-t-amber-500 shadow-lg shadow-indigo-950/15 flex items-center justify-between">
           <div>
             <span className="text-[10px] uppercase font-bold text-amber-700 block">
               Intervensi Utama (P1)
@@ -482,7 +482,7 @@ export const RktGeneratorWorkbench: React.FC<RktGeneratorWorkbenchProps> = ({
           </div>
         </div>
 
-        <div className="p-4 bg-white/95 backdrop-blur-md rounded-2xl border border-white/80 border-t-4 border-t-teal-500 shadow-lg shadow-indigo-950/15 flex items-center justify-between">
+        <div className="p-4 bg-white rounded-2xl border border-white/80 border-t-4 border-t-teal-500 shadow-lg shadow-indigo-950/15 flex items-center justify-between">
           <div>
             <span className="text-[10px] uppercase font-bold text-teal-700 block">
               Tidak Berbayar (Non-ARKAS)
@@ -499,7 +499,7 @@ export const RktGeneratorWorkbench: React.FC<RktGeneratorWorkbenchProps> = ({
       </div>
 
       {/* Control Toolbar */}
-      <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-white/80 shadow-lg shadow-indigo-950/15 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+      <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-[0_6px_24px_rgba(30,27,75,0.05)] flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
         {/* Search input */}
         <div className="relative flex-1 min-w-[220px]">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -591,7 +591,7 @@ export const RktGeneratorWorkbench: React.FC<RktGeneratorWorkbenchProps> = ({
       </div>
 
       {/* Main Table: RKT PBD Matrix */}
-      <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15 overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-100 shadow-[0_6px_24px_rgba(30,27,75,0.05)] overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
           <div>
             <h4 className="text-sm font-bold text-slate-900">

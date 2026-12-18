@@ -50,7 +50,7 @@ export const RadarChart: React.FC<RadarChartProps> = ({ standards }) => {
     .join(' ');
 
   return (
-    <div className="bg-white/95 backdrop-blur-md rounded-2xl p-5 border border-white/80 shadow-xl shadow-indigo-950/15 flex flex-col items-center">
+    <div className="bg-white rounded-[20px] p-5 border border-slate-100 shadow-[0_6px_24px_rgba(30,27,75,0.05)] flex flex-col items-center">
       <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
         <div>
           <h3 className="text-base font-bold text-slate-900">Radar 8 Standar Mutu</h3>

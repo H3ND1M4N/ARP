@@ -71,7 +71,7 @@ export const PenyesuaianAnggaranTab: React.FC<PenyesuaianAnggaranTabProps> = ({
   return (
     <div className="space-y-5">
       {/* Clean Budget Summary Header */}
-      <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15 p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="bg-white rounded-2xl border border-slate-100 shadow-[0_6px_24px_rgba(30,27,75,0.05)] p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
           <span className="text-xs font-semibold text-emerald-700 block">
             Simulasi Pagu &amp; Efisiensi Anggaran PBD
@@ -106,7 +106,7 @@ export const PenyesuaianAnggaranTab: React.FC<PenyesuaianAnggaranTabProps> = ({
       )}
 
       {/* Interactive Budget Adjustment Control Card */}
-      <div className="bg-white/95 backdrop-blur-md p-6 rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15 space-y-5">
+      <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-[0_6px_24px_rgba(30,27,75,0.05)] space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
           <div>
             <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -227,7 +227,7 @@ export const PenyesuaianAnggaranTab: React.FC<PenyesuaianAnggaranTabProps> = ({
 
       {/* Financial Balance Summary Comparison */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white/95 backdrop-blur-md p-5 rounded-2xl border border-white/80 border-t-4 border-t-indigo-500 shadow-lg shadow-indigo-950/15">
+        <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-[0_6px_24px_rgba(30,27,75,0.05)]">
           <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700 block">
             Pagu Dana Tersedia Sekolah
           </span>
@@ -237,28 +237,28 @@ export const PenyesuaianAnggaranTab: React.FC<PenyesuaianAnggaranTabProps> = ({
           <span className="text-xs text-slate-500 mt-0.5 block">Kapasitas belanja mutu</span>
         </div>
 
-        <div className="bg-white/95 backdrop-blur-md p-5 rounded-2xl border border-white/80 border-t-4 border-t-blue-500 shadow-lg shadow-indigo-950/15">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 block">
+        <div className="bg-white p-5 rounded-[20px] border border-slate-100 shadow-[0_6px_24px_rgba(30,27,75,0.05)]">
+          <span className="text-[11px] font-semibold text-sky-700 block">
             Total Usulan Kebutuhan RKT
           </span>
-          <span className="text-2xl font-black text-blue-700 font-mono mt-1 block">
+          <span className="text-2xl font-extrabold text-sky-700 font-mono mt-1 block">
             {formatRupiah(budgetResult.totalProposed)}
           </span>
-          <span className="text-xs text-slate-500 mt-0.5 block">Dari 7 program pembenahan</span>
+          <span className="text-xs text-slate-500 mt-0.5 block">Dari {programs.length} program pembenahan</span>
         </div>
 
         <div
-          className={`p-5 rounded-2xl border backdrop-blur-md shadow-lg shadow-indigo-950/15 ${
+          className={`p-5 rounded-[20px] border shadow-[0_6px_24px_rgba(30,27,75,0.05)] ${
             budgetResult.isBalanced
-              ? 'bg-emerald-50/95 border-emerald-300 text-emerald-950'
-              : 'bg-rose-50/95 border-rose-300 text-rose-950'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
+              : 'bg-rose-50 border-rose-200 text-rose-950'
           }`}
         >
-          <span className="text-[10px] font-bold uppercase tracking-wider block">
+          <span className="text-[11px] font-semibold block">
             {budgetResult.isBalanced ? 'Surplus / Sisa Anggaran' : 'Defisit Anggaran'}
           </span>
           <span
-            className={`text-2xl font-black font-mono mt-1 block ${
+            className={`text-2xl font-extrabold font-mono mt-1 block ${
               budgetResult.isBalanced ? 'text-emerald-700' : 'text-rose-700'
             }`}
           >
@@ -271,21 +271,21 @@ export const PenyesuaianAnggaranTab: React.FC<PenyesuaianAnggaranTabProps> = ({
           </span>
         </div>
 
-        <div className="bg-white/95 backdrop-blur-md p-5 rounded-2xl border border-white/80 border-t-4 border-t-amber-500 shadow-lg shadow-indigo-950/15 flex flex-col justify-between">
+        <div className="bg-white p-5 rounded-[20px] border border-slate-100 shadow-[0_6px_24px_rgba(30,27,75,0.05)] flex flex-col justify-between">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 block">
+            <span className="text-[11px] font-semibold text-amber-700 block">
               Alokasi Wajib (Tier 1)
             </span>
-            <span className="text-xl font-black text-amber-700 font-mono mt-1 block">
+            <span className="text-xl font-extrabold text-amber-700 font-mono mt-1 block">
               {formatRupiah(budgetResult.tier1Budget)}
             </span>
-            <span className="text-[11px] text-slate-500">Numerasi & Sarpras Utama</span>
+            <span className="text-[11px] text-slate-500">Numerasi &amp; Sarpras Utama</span>
           </div>
 
           <button
             type="button"
             onClick={onSyncToArkasPlan}
-            className="mt-2 w-full py-1.5 px-3 rounded-lg bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition"
+            className="mt-2 w-full py-2 px-3 rounded-xl bg-[#40189D] hover:bg-[#32127D] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer"
           >
             <FileSpreadsheet className="w-3.5 h-3.5 text-amber-300" />
             <span>Sinkron ke ARKAS</span>
@@ -294,7 +294,7 @@ export const PenyesuaianAnggaranTab: React.FC<PenyesuaianAnggaranTabProps> = ({
       </div>
 
       {/* Detailed Recommendations Plan Card */}
-      <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15 overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-100 shadow-[0_6px_24px_rgba(30,27,75,0.05)] overflow-hidden">
         <div className="bg-slate-50/70 px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-slate-600" />

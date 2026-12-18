@@ -11,10 +11,11 @@ export const ARP_APP_STATE_STORAGE_KEY = 'arp_persisted_rapor_state_v1';
 export const ARP_RAPOR_UPLOAD_STORAGE_KEY = 'arp_persisted_rapor_upload_v1';
 
 export type PersistedActiveTab =
+  | 'dashboard'
   | 'upload-rapor'
   | 'peta-mutu'
   | 'analisis'
-  | 'kurikulum'
+  | 'rkjm'
   | 'anggaran'
   | 'rkt';
 
@@ -27,7 +28,7 @@ export interface PersistedAppState {
   rktItems: RktActionItem[];
   selectedYear: '2026' | '2025' | '2024';
   activeTab: PersistedActiveTab;
-  mutuSubView?: 'snp' | 'rapor';
+  mutuSubView?: 'snp' | 'rapor' | 'yoy';
   analysisSubView?: 'ai-choice' | 'matrices' | 'rootcause' | 'ai-thinking';
   anggaranSubView?: 'arkas' | 'penyesuaian';
   rktSubView: 'generator' | 'output' | 'upload';
@@ -141,7 +142,7 @@ export function loadPersistedAppState(
         : defaults.rktSubView;
 
     let migratedMutuSubView: PersistedAppState['mutuSubView'] =
-      parsed.mutuSubView === 'snp' || parsed.mutuSubView === 'rapor'
+      parsed.mutuSubView === 'snp' || parsed.mutuSubView === 'rapor' || parsed.mutuSubView === 'yoy'
         ? parsed.mutuSubView
         : defaults.mutuSubView || 'snp';
 
@@ -159,10 +160,11 @@ export function loadPersistedAppState(
         : defaults.analysisSubView || 'ai-choice';
 
     const allowedTabs = new Set<PersistedActiveTab>([
+      'dashboard',
       'upload-rapor',
       'peta-mutu',
       'analisis',
-      'kurikulum',
+      'rkjm',
       'anggaran',
       'rkt',
     ]);
@@ -173,6 +175,8 @@ export function loadPersistedAppState(
     if (rawTab) {
       if (allowedTabs.has(rawTab as PersistedActiveTab)) {
         validTab = rawTab as PersistedActiveTab;
+      } else if (rawTab === 'kurikulum') {
+        validTab = 'analisis';
       } else if (rawTab === 'snp') {
         validTab = 'peta-mutu';
         migratedMutuSubView = 'snp';

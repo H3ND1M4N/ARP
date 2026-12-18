@@ -158,7 +158,7 @@ export const RktOfficialOutputTab: React.FC<RktOfficialOutputTabProps> = ({
   return (
     <div className="space-y-5">
       {/* Top Action Header */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-950 text-white p-5 rounded-2xl border border-indigo-400/25 shadow-xl shadow-indigo-950/20 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 print:hidden">
+      <div className="bg-[#40189D] text-white p-5 rounded-[24px] shadow-[0_12px_28px_rgba(64,24,157,0.22)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4 print:hidden">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs font-semibold text-amber-400">
@@ -218,13 +218,13 @@ export const RktOfficialOutputTab: React.FC<RktOfficialOutputTabProps> = ({
 
       {/* Summary Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 print:hidden">
-        <div className="bg-white/95 backdrop-blur-md p-4 rounded-xl border border-white/80 border-t-4 border-t-indigo-500 shadow-lg shadow-indigo-950/15">
+        <div className="bg-white p-4 rounded-[20px] border border-slate-100 shadow-[0_6px_24px_rgba(30,27,75,0.05)] border-t-4 border-t-indigo-500 shadow-lg shadow-indigo-950/15">
           <span className="text-xs font-semibold text-indigo-700 block">Struktur Kolom Mutlak</span>
           <span className="text-2xl font-bold text-slate-900 mt-1 block tabular-nums">9 Kolom</span>
           <span className="text-[11px] text-slate-500">Kolom A–I (Format_RKT_2026)</span>
         </div>
 
-        <div className="bg-white/95 backdrop-blur-md p-4 rounded-xl border border-white/80 border-t-4 border-t-blue-500 shadow-lg shadow-indigo-950/15">
+        <div className="bg-white p-4 rounded-[20px] border border-slate-100 shadow-[0_6px_24px_rgba(30,27,75,0.05)] border-t-4 border-t-blue-500 shadow-lg shadow-indigo-950/15">
           <span className="text-xs font-semibold text-blue-700 block">Indikator Rapor Aktif</span>
           <span className="text-2xl font-bold text-slate-900 mt-1 block tabular-nums">
             {stats.uniqueIndicators || indicators.length} Indikator
@@ -232,7 +232,7 @@ export const RktOfficialOutputTab: React.FC<RktOfficialOutputTabProps> = ({
           <span className="text-[11px] text-slate-500">{stats.totalRows} baris kegiatan terpetakan</span>
         </div>
 
-        <div className="bg-white/95 backdrop-blur-md p-4 rounded-xl border border-white/80 border-t-4 border-t-emerald-500 shadow-lg shadow-indigo-950/15">
+        <div className="bg-white p-4 rounded-[20px] border border-slate-100 shadow-[0_6px_24px_rgba(30,27,75,0.05)] border-t-4 border-t-emerald-500 shadow-lg shadow-indigo-950/15">
           <span className="text-xs font-semibold text-emerald-700 block">Butuh Biaya ("ya")</span>
           <span className="text-2xl font-bold text-emerald-700 mt-1 block tabular-nums">
             {stats.paidCount} Baris
@@ -240,7 +240,7 @@ export const RktOfficialOutputTab: React.FC<RktOfficialOutputTabProps> = ({
           <span className="text-[11px] text-slate-500">Kode rekening ARKAS 4.3.2 Kemendikdasmen</span>
         </div>
 
-        <div className="bg-white/95 backdrop-blur-md p-4 rounded-xl border border-white/80 border-t-4 border-t-teal-500 shadow-lg shadow-indigo-950/15">
+        <div className="bg-white p-4 rounded-[20px] border border-slate-100 shadow-[0_6px_24px_rgba(30,27,75,0.05)] border-t-4 border-t-teal-500 shadow-lg shadow-indigo-950/15">
           <span className="text-xs font-semibold text-teal-700 block">Non-Biaya ("tidak")</span>
           <span className="text-2xl font-bold text-teal-700 mt-1 block tabular-nums">
             {stats.unpaidCount} Baris

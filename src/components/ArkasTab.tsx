@@ -109,8 +109,8 @@ export const ArkasTab: React.FC<ArkasTabProps> = ({
     <div className="space-y-6">
       {/* Budget Summary Banner */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 tabular-nums">
-        <div className="bg-white/95 backdrop-blur-md p-5 rounded-2xl border border-white/80 border-t-4 border-t-indigo-500 shadow-lg shadow-indigo-950/15">
-          <span className="text-[11px] font-semibold text-indigo-700 uppercase tracking-wider block">
+        <div className="bg-white p-5 rounded-[20px] border border-slate-100 shadow-[0_6px_24px_rgba(30,27,75,0.05)]">
+          <span className="text-[11px] font-semibold text-[#40189D] block">
             Total Estimasi RKT
           </span>
           <span className="text-2xl font-extrabold text-slate-900 mt-1 block">
@@ -121,8 +121,8 @@ export const ArkasTab: React.FC<ArkasTabProps> = ({
           </span>
         </div>
 
-        <div className="bg-white/95 backdrop-blur-md p-5 rounded-2xl border border-white/80 border-t-4 border-t-emerald-500 shadow-lg shadow-indigo-950/15">
-          <span className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block">
+        <div className="bg-white p-5 rounded-[20px] border border-slate-100 shadow-[0_6px_24px_rgba(30,27,75,0.05)]">
+          <span className="text-[11px] font-semibold text-emerald-700 block">
             Dialokasikan ke ARKAS
           </span>
           <span className="text-2xl font-extrabold text-emerald-700 mt-1 block">
@@ -133,8 +133,8 @@ export const ArkasTab: React.FC<ArkasTabProps> = ({
           </span>
         </div>
 
-        <div className="bg-white/95 backdrop-blur-md p-5 rounded-2xl border border-white/80 border-t-4 border-t-teal-500 shadow-lg shadow-indigo-950/15">
-          <span className="text-[11px] font-semibold text-teal-700 uppercase tracking-wider block">
+        <div className="bg-white p-5 rounded-[20px] border border-slate-100 shadow-[0_6px_24px_rgba(30,27,75,0.05)]">
+          <span className="text-[11px] font-semibold text-teal-700 block">
             Tidak Berbayar (Non-ARKAS)
           </span>
           <span className="text-2xl font-extrabold text-teal-700 mt-1 block">
@@ -145,9 +145,9 @@ export const ArkasTab: React.FC<ArkasTabProps> = ({
           </span>
         </div>
 
-        <div className="bg-gradient-to-br from-amber-50 to-orange-50 backdrop-blur-md p-5 rounded-2xl border border-amber-200/80 shadow-lg shadow-indigo-950/15 flex flex-col justify-between">
+        <div className="bg-[#EFEBFB] p-5 rounded-[20px] border border-[#40189D]/15 shadow-[0_6px_24px_rgba(30,27,75,0.05)] flex flex-col justify-between">
           <div>
-            <span className="text-[11px] font-semibold text-amber-800 uppercase tracking-wider block">
+            <span className="text-[11px] font-semibold text-[#40189D] block">
               Bantuan AI Pengawas
             </span>
             <h4 className="text-sm font-bold text-slate-900 mt-0.5">Usulan Program ARKAS</h4>
@@ -158,7 +158,7 @@ export const ArkasTab: React.FC<ArkasTabProps> = ({
           <button
             type="button"
             onClick={onOpenAiArkasGenerator}
-            className="mt-3 w-full py-2 px-3 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-sm transition"
+            className="mt-3 w-full py-2 px-3 rounded-xl bg-[#40189D] hover:bg-[#32127D] text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-300" />
             <span>Generate Program AI</span>
@@ -167,7 +167,7 @@ export const ArkasTab: React.FC<ArkasTabProps> = ({
       </div>
 
       {/* ARKAS 4.3.2 Compact Sync Strip */}
-      <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-white/80 shadow-lg shadow-indigo-950/15 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-[0_6px_24px_rgba(30,27,75,0.05)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="flex items-start gap-3">
           <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
           <div>
@@ -185,7 +185,7 @@ export const ArkasTab: React.FC<ArkasTabProps> = ({
       </div>
 
       {/* Filter and Add Control Bar */}
-      <div className="bg-white/95 backdrop-blur-md p-4 rounded-xl border border-white/80 shadow-lg shadow-indigo-950/15 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-[0_6px_24px_rgba(30,27,75,0.05)] flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2">
           <Filter className="w-4 h-4 text-indigo-500" />
           <span className="text-xs font-bold text-slate-700">Filter Jenis Pembiayaan:</span>
@@ -224,7 +224,7 @@ export const ArkasTab: React.FC<ArkasTabProps> = ({
       </div>
 
       {/* Program Table */}
-      <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-white/80 overflow-hidden shadow-xl shadow-indigo-950/15">
+      <div className="bg-white rounded-2xl border border-slate-100 shadow-[0_6px_24px_rgba(30,27,75,0.05)]">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-700">
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold text-[11px] uppercase tracking-wider">

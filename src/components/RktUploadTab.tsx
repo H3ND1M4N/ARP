@@ -104,14 +104,14 @@ export const RktUploadTab: React.FC<RktUploadTabProps> = ({
   return (
     <div className="space-y-5">
       {/* High-Contrast Sub-view Navigation Switcher */}
-      <div className="bg-white/95 backdrop-blur-md p-3 rounded-2xl border border-white/80 shadow-lg shadow-indigo-950/15 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 rounded-xl">
+      <div className="bg-white p-3 rounded-[20px] border border-slate-100 shadow-[0_6px_24px_rgba(30,27,75,0.05)] flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#F4F5FA] rounded-xl">
           <button
             type="button"
             onClick={() => setSubView('generator')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
               subView === 'generator'
-                ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-xs'
+                ? 'bg-[#40189D] text-white shadow-xs'
                 : 'text-slate-700 hover:text-slate-950 hover:bg-white'
             }`}
           >
@@ -214,7 +214,7 @@ export const RktUploadTab: React.FC<RktUploadTabProps> = ({
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Upload Form Card */}
-        <div className="lg:col-span-5 bg-white/95 backdrop-blur-md p-5 rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15">
+        <div className="lg:col-span-5 bg-white p-5 rounded-[20px] border border-slate-100 shadow-[0_6px_24px_rgba(30,27,75,0.05)]">
           <div className="flex items-center gap-2 mb-4">
             <UploadCloud className="w-5 h-5 text-amber-600" />
             <h3 className="text-sm font-bold text-slate-900">Unggah Dokumen RKT Baru</h3>
@@ -295,7 +295,7 @@ export const RktUploadTab: React.FC<RktUploadTabProps> = ({
         </div>
 
         {/* History of Uploaded RKT Documents */}
-        <div className="lg:col-span-7 bg-white/95 backdrop-blur-md p-5 rounded-2xl border border-white/80 shadow-xl shadow-indigo-950/15">
+        <div className="lg:col-span-7 bg-white p-5 rounded-[20px] border border-slate-100 shadow-[0_6px_24px_rgba(30,27,75,0.05)]">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <FileCheck2 className="w-5 h-5 text-blue-600" />
