@@ -6,6 +6,7 @@ import {
   Printer,
   LogOut,
   X,
+  Home,
 } from 'lucide-react';
 import {
   ArkasRecommendation,
@@ -30,6 +31,7 @@ interface HeaderNavProps {
   onNavigateSearchResult: (tab: ActiveTab, subView?: 'snp' | 'rapor' | 'yoy') => void;
   onOpenUploadRapor: () => void;
   onPrintReport: () => void;
+  onOpenPortal?: () => void;
   onLogout: () => void;
 }
 
@@ -45,6 +47,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
   onNavigateSearchResult,
   onOpenUploadRapor,
   onPrintReport,
+  onOpenPortal,
   onLogout,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -154,7 +157,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
 
       {/* Center: Pill Search Input */}
       <div className="relative hidden md:block w-full max-w-xs lg:max-w-sm">
-        <div className="flex items-center bg-[#E7E9F2] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#40189D]/20 rounded-full px-4 py-2 transition">
+        <div className="flex items-center bg-white/65 backdrop-blur-md border border-white/75 focus-within:bg-white/95 focus-within:ring-2 focus-within:ring-[#40189D]/20 rounded-full px-4 py-2 shadow-[0_4px_16px_rgba(64,24,157,0.06)] transition">
           <input
             type="text"
             value={searchTerm}
@@ -181,7 +184,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
 
         {/* Live Search Dropdown */}
         {searchFocused && searchTerm.trim().length > 0 && (
-          <div className="absolute left-0 right-0 top-full mt-2 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-50 max-h-72 overflow-y-auto">
+          <div className="absolute left-0 right-0 top-full mt-2 aurora-dropdown rounded-2xl shadow-xl py-2 z-50 max-h-72 overflow-y-auto">
             {searchResults.length > 0 ? (
               searchResults.map((res) => (
                 <button
@@ -208,12 +211,26 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
 
       {/* Right: Wired Action Icons + User Profile */}
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        {onOpenPortal && (
+          <button
+            type="button"
+            onClick={onOpenPortal}
+            title="Kembali ke Halaman Awal (Pilih Versi 1 / Versi 2)"
+            aria-label="Kembali ke Halaman Awal"
+            className="w-8 h-8 sm:w-auto sm:h-10 sm:px-3 rounded-full bg-white/75 backdrop-blur-md border border-white/80 text-slate-700 hover:bg-white hover:text-[#40189D] shadow-[0_4px_14px_rgba(64,24,157,0.08)] flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0 whitespace-nowrap"
+          >
+            <Home className="w-4 h-4 shrink-0" />
+            <span className="hidden xl:inline text-xs font-bold">Halaman Awal</span>
+            <span className="hidden sm:inline xl:hidden text-xs font-bold">Awal</span>
+          </button>
+        )}
+
         <button
           type="button"
           onClick={onOpenUploadRapor}
           title="Unggah File Rapor Pendidikan (.xlsx)"
           aria-label="Unggah File Rapor Pendidikan"
-          className="relative w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white text-slate-700 hover:text-[#40189D] shadow-[0_4px_14px_rgba(30,27,75,0.06)] flex items-center justify-center transition cursor-pointer"
+          className="relative w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/75 backdrop-blur-md border border-white/80 text-slate-700 hover:bg-white hover:text-[#40189D] shadow-[0_4px_14px_rgba(64,24,157,0.08)] flex items-center justify-center transition cursor-pointer"
         >
           <FileSpreadsheet className="w-4 h-4" />
           <span className="absolute -top-1 -right-1 min-w-[16px] sm:min-w-[18px] h-[16px] sm:h-[18px] px-1 rounded-full bg-[#40189D] text-white text-[9px] sm:text-[10px] font-bold flex items-center justify-center tabular-nums">
@@ -226,7 +243,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
           onClick={onPrintReport}
           title="Cetak Laporan Peta Mutu Sekolah"
           aria-label="Cetak Laporan Peta Mutu Sekolah"
-          className="relative w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white text-slate-700 hover:text-[#40189D] shadow-[0_4px_14px_rgba(30,27,75,0.06)] flex items-center justify-center transition cursor-pointer"
+          className="relative w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white/75 backdrop-blur-md border border-white/80 text-slate-700 hover:bg-white hover:text-[#40189D] shadow-[0_4px_14px_rgba(64,24,157,0.08)] flex items-center justify-center transition cursor-pointer"
         >
           <Printer className="w-4 h-4" />
           {priorityCount > 0 && (
@@ -257,7 +274,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
             onClick={onLogout}
             title="Keluar ke Halaman Login"
             aria-label="Keluar"
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white text-slate-500 hover:text-rose-600 shadow-[0_4px_14px_rgba(30,27,75,0.06)] flex items-center justify-center transition cursor-pointer"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/75 backdrop-blur-md border border-white/80 text-slate-600 hover:bg-white hover:text-rose-600 shadow-[0_4px_14px_rgba(64,24,157,0.08)] flex items-center justify-center transition cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
           </button>

@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   AlertCircle,
   CheckCircle2,
+  ArrowLeft,
 } from 'lucide-react';
 
 export interface ArpSession {
@@ -17,9 +18,13 @@ export interface ArpSession {
 
 interface SingleDoorLoginProps {
   onLogin: (session: ArpSession) => void;
+  onBackToPortal?: () => void;
 }
 
-export const SingleDoorLogin: React.FC<SingleDoorLoginProps> = ({ onLogin }) => {
+export const SingleDoorLogin: React.FC<SingleDoorLoginProps> = ({
+  onLogin,
+  onBackToPortal,
+}) => {
   const [username, setUsername] = useState('hendy');
   const [password, setPassword] = useState('hendy');
   const [showPassword, setShowPassword] = useState(false);
@@ -48,10 +53,10 @@ export const SingleDoorLogin: React.FC<SingleDoorLoginProps> = ({ onLogin }) => 
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#2B0E73] via-[#40189D] to-[#562BD4] flex items-center justify-center p-4 sm:p-8 font-sans">
-      <div className="w-full max-w-4xl bg-[#F4F5FA] rounded-[32px] shadow-[0_24px_60px_rgba(17,6,56,0.45)] ring-1 ring-white/25 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-        {/* Left Royal Purple Brand Showcase */}
-        <div className="lg:col-span-5 bg-[#40189D] text-white p-8 sm:p-10 flex flex-col justify-between">
+    <div className="min-h-screen aurora-login-bg flex items-center justify-center p-4 sm:p-8 font-sans">
+      <div className="w-full max-w-4xl bg-white/55 backdrop-blur-xl rounded-[32px] shadow-[0_24px_60px_rgba(64,24,157,0.18)] ring-1 ring-white/80 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+        {/* Left Colorful Aurora Brand Showcase */}
+        <div className="lg:col-span-5 aurora-sidebar text-white p-8 sm:p-10 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-3 mb-8">
               <div className="w-11 h-11 rounded-full bg-white text-[#40189D] flex items-center justify-center font-extrabold text-xl shadow-md">
@@ -89,10 +94,20 @@ export const SingleDoorLogin: React.FC<SingleDoorLoginProps> = ({ onLogin }) => 
           </div>
         </div>
 
-        {/* Right Crisp White Login Panel */}
-        <div className="lg:col-span-7 p-8 sm:p-10 bg-white flex flex-col justify-center">
+        {/* Right Frosted Glass Login Panel */}
+        <div className="lg:col-span-7 p-8 sm:p-10 bg-white/75 backdrop-blur-md flex flex-col justify-center">
           <div className="max-w-md w-full mx-auto">
-            <p className="text-xs font-bold text-[#40189D]">Akses Terpadu Satu Pintu</p>
+            {onBackToPortal && (
+              <button
+                type="button"
+                onClick={onBackToPortal}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#40189D] hover:text-[#2e1073] mb-4 transition cursor-pointer whitespace-nowrap"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Kembali ke Halaman Awal</span>
+              </button>
+            )}
+            <p className="text-xs font-bold text-[#40189D]">Versi 1 · Akses Terpadu Satu Pintu</p>
             <h2 className="text-2xl font-extrabold text-slate-900 mt-1">Masuk ke Dasbor ARP</h2>
             <p className="text-xs text-slate-500 mt-1">
               Gunakan akun administrator/pengawas untuk mengelola data mutu sekolah.
@@ -118,7 +133,7 @@ export const SingleDoorLogin: React.FC<SingleDoorLoginProps> = ({ onLogin }) => 
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     placeholder="Masukkan username..."
-                    className="w-full pl-10 pr-4 py-3 bg-[#F4F5FA] border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-[#40189D]"
+                    className="w-full pl-10 pr-4 py-3 bg-white/80 border border-white/90 rounded-xl text-sm text-slate-900 placeholder-slate-400 shadow-xs focus:bg-white focus:outline-none focus:border-[#40189D]"
                     autoComplete="username"
                   />
                 </div>
@@ -136,7 +151,7 @@ export const SingleDoorLogin: React.FC<SingleDoorLoginProps> = ({ onLogin }) => 
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Masukkan kata sandi..."
-                    className="w-full pl-10 pr-10 py-3 bg-[#F4F5FA] border border-slate-200 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-[#40189D]"
+                    className="w-full pl-10 pr-10 py-3 bg-white/80 border border-white/90 rounded-xl text-sm text-slate-900 placeholder-slate-400 shadow-xs focus:bg-white focus:outline-none focus:border-[#40189D]"
                     autoComplete="current-password"
                   />
                   <button
@@ -158,7 +173,7 @@ export const SingleDoorLogin: React.FC<SingleDoorLoginProps> = ({ onLogin }) => 
                 <span>Masuk Aplikasi ARP</span>
               </button>
 
-              <div className="pt-4 border-t border-slate-100 flex items-center gap-2 text-[11px] text-slate-500">
+              <div className="pt-4 border-t border-slate-200/60 flex items-center gap-2 text-[11px] text-slate-600">
                 <ShieldCheck className="w-4 h-4 text-[#1FD286] shrink-0" />
                 <span>
                   Data tersimpan aman di perangkat dan bersumber langsung dari file Rapor Pendidikan yang diunggah.

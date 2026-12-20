@@ -5,48 +5,135 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+:root {
+  --aurora-lavender: #dcd2ff;
+  --aurora-sky: #c4e4ff;
+  --aurora-mint: #b9f3dc;
+  --aurora-peach: #ffd8c2;
+  --aurora-rose: #f8cce8;
+  --aurora-butter: #fff1b8;
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-bg-strong: rgba(255, 255, 255, 0.88);
+  --glass-bg-soft: rgba(255, 255, 255, 0.48);
+  --glass-border: rgba(255, 255, 255, 0.78);
+  --glass-shadow: 0 8px 30px rgba(64, 24, 157, 0.08);
+}
+
 @layer base {
   html,
   body {
     font-family: var(--font-sans);
-    background-color: #40189d;
+    background: linear-gradient(135deg, #4318a6 0%, #2f4fd4 48%, #0f8b9c 100%);
     color: #1e1b4b;
     -webkit-font-smoothing: antialiased;
   }
 }
 
-/* Signature Jobie Sidebar Active Tab with Inverted Outer Curves */
+/* Outer Shell & Rich Colorful Aurora Sidebar */
+.aurora-shell {
+  background:
+    radial-gradient(60% 55% at 0% 0%, rgba(168, 85, 247, 0.55) 0%, transparent 65%),
+    radial-gradient(50% 45% at 0% 55%, rgba(56, 189, 248, 0.42) 0%, transparent 65%),
+    radial-gradient(55% 45% at 0% 100%, rgba(16, 185, 129, 0.45) 0%, transparent 65%),
+    linear-gradient(180deg, #3c1798 0%, #4328b8 42%, #2b50b8 74%, #0f7690 100%);
+}
+
+.aurora-sidebar {
+  background:
+    radial-gradient(120% 45% at 15% 8%, rgba(232, 121, 249, 0.38) 0%, transparent 65%),
+    radial-gradient(110% 45% at 85% 52%, rgba(56, 189, 248, 0.32) 0%, transparent 68%),
+    radial-gradient(120% 40% at 20% 94%, rgba(52, 211, 153, 0.36) 0%, transparent 65%),
+    linear-gradient(175deg, rgba(60, 23, 152, 0.94) 0%, rgba(67, 40, 184, 0.92) 45%, rgba(30, 88, 178, 0.92) 78%, rgba(13, 118, 144, 0.94) 100%);
+}
+
+/* Luminous Aurora Pastel Cerah Canvas (Lavender, Sky Blue, Mint, Peach, Soft Rose) */
+.aurora-workspace {
+  background-color: #eef2ff;
+  background-image:
+    radial-gradient(52% 48% at 6% 4%, rgba(192, 132, 252, 0.56) 0%, rgba(220, 210, 255, 0.25) 45%, transparent 72%),
+    radial-gradient(50% 48% at 94% 6%, rgba(96, 195, 255, 0.58) 0%, rgba(196, 228, 255, 0.26) 46%, transparent 74%),
+    radial-gradient(52% 52% at 88% 54%, rgba(251, 182, 206, 0.52) 0%, rgba(252, 227, 240, 0.24) 48%, transparent 74%),
+    radial-gradient(50% 46% at 14% 58%, rgba(110, 231, 183, 0.5) 0%, rgba(185, 243, 220, 0.22) 48%, transparent 74%),
+    radial-gradient(54% 48% at 22% 96%, rgba(253, 186, 116, 0.52) 0%, rgba(255, 216, 194, 0.24) 48%, transparent 74%),
+    radial-gradient(52% 50% at 86% 96%, rgba(125, 211, 252, 0.54) 0%, rgba(185, 243, 220, 0.24) 50%, transparent 76%),
+    linear-gradient(135deg, #ede9fe 0%, #e0f2fe 30%, #dcfce7 56%, #ffedd5 82%, #fce7f3 100%);
+  background-attachment: fixed;
+  background-size: cover;
+}
+
+/* Full-Bleed Login Aurora Pastel Backdrop */
+.aurora-login-bg {
+  background-color: #eef2ff;
+  background-image:
+    radial-gradient(48% 52% at 10% 12%, rgba(168, 85, 247, 0.55) 0%, rgba(216, 180, 254, 0.22) 48%, transparent 72%),
+    radial-gradient(46% 48% at 92% 10%, rgba(56, 189, 248, 0.58) 0%, rgba(186, 230, 253, 0.24) 48%, transparent 74%),
+    radial-gradient(48% 50% at 86% 88%, rgba(251, 146, 60, 0.45) 0%, rgba(254, 215, 170, 0.22) 48%, transparent 74%),
+    radial-gradient(46% 48% at 14% 86%, rgba(52, 211, 153, 0.5) 0%, rgba(167, 243, 208, 0.22) 48%, transparent 74%),
+    radial-gradient(42% 44% at 52% 50%, rgba(244, 114, 182, 0.34) 0%, transparent 68%),
+    linear-gradient(135deg, #e9d5ff 0%, #bae6fd 32%, #a7f3d0 60%, #fed7aa 84%, #fbcfe8 100%);
+}
+
+/* Soft Glassmorphism Surfaces across the Colorful Aurora Canvas */
+.aurora-workspace .bg-white {
+  background-color: var(--glass-bg);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border-color: var(--glass-border);
+}
+
+.aurora-workspace button.bg-white,
+.aurora-workspace input.bg-white,
+.aurora-workspace select.bg-white,
+.aurora-workspace textarea.bg-white,
+.aurora-workspace input:focus,
+.aurora-workspace select:focus,
+.aurora-workspace textarea:focus {
+  background-color: var(--glass-bg-strong);
+}
+
+.aurora-workspace .bg-\[\#F4F5FA\],
+.aurora-workspace .bg-\[\#f4f5fa\],
+.aurora-workspace .bg-slate-50 {
+  background-color: var(--glass-bg-soft);
+}
+
+.aurora-workspace .bg-slate-50\/80,
+.aurora-workspace .bg-slate-50\/70,
+.aurora-workspace .bg-slate-50\/60 {
+  background-color: rgba(255, 255, 255, 0.44);
+}
+
+.aurora-workspace .hover\:bg-\[\#F4F5FA\]:hover,
+.aurora-workspace .hover\:bg-slate-50:hover {
+  background-color: rgba(255, 255, 255, 0.72);
+}
+
+.aurora-workspace .border-slate-100 {
+  border-color: rgba(148, 163, 184, 0.22);
+}
+
+.aurora-workspace .border-slate-200 {
+  border-color: rgba(255, 255, 255, 0.72);
+}
+
+/* Clean Floating Glass Search Dropdown */
+.aurora-dropdown {
+  background-color: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+}
+
+/* Floating Frosted White Active Tab inside Colorful Gradient Sidebar */
 .jobie-sidebar-active {
   position: relative;
-  background-color: #f4f5fa;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.96) 0%, rgba(246, 243, 255, 0.92) 100%);
   color: #40189d;
-  border-top-left-radius: 9999px;
-  border-bottom-left-radius: 9999px;
+  border-radius: 9999px;
+  box-shadow: 0 8px 20px rgba(24, 10, 68, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
-@media (min-width: 1024px) {
-  .jobie-sidebar-active::before,
-  .jobie-sidebar-active::after {
-    content: "";
-    position: absolute;
-    right: 0;
-    width: 24px;
-    height: 24px;
-    pointer-events: none;
-  }
-
-  .jobie-sidebar-active::before {
-    top: -24px;
-    background: radial-gradient(circle at 0 0, transparent 24px, #f4f5fa 24.5px);
-  }
-
-  .jobie-sidebar-active::after {
-    bottom: -24px;
-    background: radial-gradient(circle at 0 100%, transparent 24px, #f4f5fa 24.5px);
-  }
-}
-
-/* Clean custom subtle scrollbar */
+/* Subtle Colorful Glass Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -57,10 +144,39 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(64, 24, 157, 0.18);
+  background: rgba(64, 24, 157, 0.22);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(64, 24, 157, 0.35);
+  background: rgba(64, 24, 157, 0.42);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-workspace,
+  .aurora-sidebar,
+  .aurora-login-bg {
+    scroll-behavior: auto;
+  }
+}
+
+/* Crisp White Print Reset for Official School Reports */
+@media print {
+  html,
+  body,
+  .aurora-shell,
+  .aurora-workspace,
+  .aurora-login-bg {
+    background: #ffffff !important;
+    background-image: none !important;
+  }
+
+  .aurora-workspace .bg-white,
+  .aurora-workspace .bg-\[\#F4F5FA\],
+  .aurora-workspace .bg-slate-50 {
+    background-color: #ffffff !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
 }

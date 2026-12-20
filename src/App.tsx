@@ -49,10 +49,14 @@ import { PenyesuaianAnggaranTab } from './components/PenyesuaianAnggaranTab';
 import { RktUploadTab } from './components/RktUploadTab';
 import { PrintReportModal } from './components/PrintReportModal';
 import { SingleDoorLogin, ArpSession } from './components/SingleDoorLogin';
+import { LandingPortal } from './components/LandingPortal';
+import { VersionTwoView } from './components/VersionTwoView';
 
 export type ActiveTab = PersistedActiveTab;
+export type AppVersion = 'portal' | 'v1' | 'v2';
 
 const AUTH_STORAGE_KEY = 'arp_single_door_user';
+const VERSION_STORAGE_KEY = 'arp_selected_version';
 
 const PAGE_TITLES: Record<ActiveTab, string> = {
   dashboard: 'Dashboard',
@@ -65,6 +69,17 @@ const PAGE_TITLES: Record<ActiveTab, string> = {
 };
 
 export default function App() {
+  const [appVersion, setAppVersion] = useState<AppVersion>(() => {
+    if (typeof window === 'undefined') return 'portal';
+    try {
+      const saved = window.sessionStorage.getItem(VERSION_STORAGE_KEY);
+      if (saved === 'v1' || saved === 'v2' || saved === 'portal') return saved;
+      return 'portal';
+    } catch {
+      return 'portal';
+    }
+  });
+
   const [session, setSession] = useState<ArpSession | null>(() => {
     if (typeof window === 'undefined') return null;
     try {
@@ -246,9 +261,38 @@ export default function App() {
     setActiveTab(tab);
   };
 
-  // Unified single-door login gate
+  const handleSelectVersion = (nextVersion: AppVersion) => {
+    setAppVersion(nextVersion);
+    try {
+      window.sessionStorage.setItem(VERSION_STORAGE_KEY, nextVersion);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  // Halaman Awal: Portal pilihan Versi 1 (ARP Mutu) & Versi 2 (SIPBD Offline)
+  if (appVersion === 'portal') {
+    return <LandingPortal onSelectVersion={(v) => handleSelectVersion(v)} />;
+  }
+
+  // Versi 2: SIPBD Offline HTML terlampir
+  if (appVersion === 'v2') {
+    return (
+      <VersionTwoView
+        onBackToPortal={() => handleSelectVersion('portal')}
+        onSwitchToV1={() => handleSelectVersion('v1')}
+      />
+    );
+  }
+
+  // Unified single-door login gate (Versi 1)
   if (!session) {
-    return <SingleDoorLogin onLogin={handleLogin} />;
+    return (
+      <SingleDoorLogin
+        onLogin={handleLogin}
+        onBackToPortal={() => handleSelectVersion('portal')}
+      />
+    );
   }
 
   // Overall Score & SNP Predicate calculation
@@ -317,8 +361,8 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#40189D] flex font-sans text-slate-900 overflow-x-hidden">
-      {/* Left Royal Purple Navigation Sidebar */}
+    <div className="min-h-screen aurora-shell flex font-sans text-slate-900 overflow-x-hidden">
+      {/* Left Colorful Aurora Gradient Navigation Sidebar */}
       <SidebarNav
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -328,8 +372,8 @@ export default function App() {
         schoolName={currentSchool.name}
       />
 
-      {/* Right Soft Lavender-Gray Rounded Content Workspace */}
-      <div className="flex-1 min-w-0 bg-[#F4F5FA] lg:rounded-l-[36px] min-h-screen flex flex-col shadow-[-12px_0_40px_rgba(17,8,56,0.18)]">
+      {/* Right Aurora Pastel Cerah Rounded Content Workspace */}
+      <div className="flex-1 min-w-0 aurora-workspace lg:rounded-l-[36px] min-h-screen flex flex-col shadow-[-14px_0_44px_rgba(30,20,90,0.2)]">
         {/* Top Bar inside Light Workspace */}
         <HeaderNav
           pageTitle={PAGE_TITLES[activeTab]}
@@ -344,6 +388,7 @@ export default function App() {
           onNavigateSearchResult={handleNavigate}
           onOpenUploadRapor={() => setActiveTab('upload-rapor')}
           onPrintReport={() => setIsPrintModalOpen(true)}
+          onOpenPortal={() => handleSelectVersion('portal')}
           onLogout={handleLogout}
         />
 
@@ -661,8 +706,8 @@ export default function App() {
           )}
         </main>
 
-        {/* Clean Subtle Footer inside Canvas */}
-        <footer className="px-5 sm:px-8 py-4 border-t border-slate-200/70 text-xs text-slate-500 print:hidden">
+        {/* Clean Subtle Glass Footer inside Canvas */}
+        <footer className="px-5 sm:px-8 py-4 border-t border-white/55 text-xs text-slate-600 print:hidden">
           <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
             <span>
               <strong className="text-[#40189D]">ARP</strong> · Analisis Rapor Pendidikan, RKJM &amp; RKT oleh{' '}

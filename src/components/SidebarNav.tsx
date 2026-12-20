@@ -49,7 +49,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
   };
 
   const navBody = (isMobileDrawer: boolean) => (
-    <div className="flex flex-col h-full bg-[#40189D] text-white select-none">
+    <div className="flex flex-col h-full aurora-sidebar text-white select-none">
       {/* Brand Lockup */}
       <div
         className={`flex items-center justify-between pt-6 pb-8 ${
@@ -80,7 +80,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       </div>
 
       {/* Navigation List */}
-      <nav aria-label="Menu Utama Aplikasi" className="flex-1 pl-4 space-y-2 overflow-y-auto">
+      <nav aria-label="Menu Utama Aplikasi" className="flex-1 px-3 space-y-2 overflow-y-auto">
         {MENU_ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
@@ -90,12 +90,12 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
               type="button"
               onClick={() => handleSelect(item.id)}
               title={collapsed && !isMobileDrawer ? item.label : undefined}
-              className={`w-full flex items-center gap-3.5 py-3.5 transition-colors cursor-pointer text-left ${
-                collapsed && !isMobileDrawer ? 'px-3.5 justify-center' : 'px-5'
+              className={`w-full flex items-center gap-3.5 py-3 transition-all duration-150 cursor-pointer text-left ${
+                collapsed && !isMobileDrawer ? 'px-3 justify-center rounded-2xl' : 'px-4.5 rounded-full'
               } ${
                 isActive
-                  ? 'jobie-sidebar-active font-bold shadow-xs'
-                  : 'text-white/80 hover:text-white hover:bg-white/10 rounded-l-full font-medium'
+                  ? 'jobie-sidebar-active font-bold'
+                  : 'text-white/85 hover:text-white hover:bg-white/15 font-medium'
               }`}
             >
               <Icon
